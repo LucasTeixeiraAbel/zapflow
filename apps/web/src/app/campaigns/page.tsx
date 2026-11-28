@@ -109,37 +109,37 @@ export default function CampaignsPage() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Campanhas & Disparos
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             Transmissões em massa, entregabilidade e estatísticas de engajamento.
           </p>
         </div>
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition-all w-full sm:w-auto"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all w-full sm:w-auto"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Criar Nova Campanha</span>
         </button>
       </div>
 
-      {/* Lista de Campanhas */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      {/* Lista de Campanhas (Dark Glow Glassmorphism) */}
+      <div className="bg-white dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm dark:shadow-2xl overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-slate-400 font-medium">Carregando histórico...</div>
         ) : campaigns.length === 0 ? (
           <div className="p-12 text-center">
-            <Send className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <p className="text-sm font-bold text-slate-700">Nenhuma campanha criada</p>
+            <Send className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Nenhuma campanha criada</p>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
               Clique em "Criar Nova Campanha" para disparar sua primeira comunicação homologada.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {campaigns.map((c) => {
               const isProcessing = c.status === 'PROCESSING';
               const isCompleted = c.status === 'COMPLETED';
@@ -151,16 +151,16 @@ export default function CampaignsPage() {
               return (
                 <div
                   key={c.id}
-                  className="p-4 sm:p-6 hover:bg-slate-50/70 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6"
+                  className="p-4 sm:p-6 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6"
                 >
                   <div className="space-y-1 max-w-md">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-bold text-slate-900 text-sm sm:text-base">{c.name}</h3>
+                      <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{c.name}</h3>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase flex items-center gap-1 ${
                           c.channel === 'EMAIL'
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                            : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                         }`}
                       >
                         {c.channel === 'EMAIL' ? (
@@ -178,45 +178,45 @@ export default function CampaignsPage() {
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
                           isCompleted
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                             : isProcessing
-                            ? 'bg-amber-50 text-amber-700 border border-amber-200 animate-pulse'
-                            : 'bg-slate-100 text-slate-700'
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-pulse'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {c.status}
                       </span>
                     </div>
-                    <p className="text-[11px] sm:text-xs text-slate-500">
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                       {c.channel === 'EMAIL' ? (
-                        <>Assunto: <span className="font-medium text-slate-700">{c.emailSubject || 'Oferta ZapFlow'}</span></>
+                        <>Assunto: <span className="font-medium text-slate-700 dark:text-slate-200">{c.emailSubject || 'Oferta ZapFlow'}</span></>
                       ) : (
-                        <>Template: <code className="font-mono text-slate-700">{c.templateName}</code></>
+                        <>Template: <code className="font-mono text-slate-700 dark:text-slate-300">{c.templateName}</code></>
                       )}
                     </p>
                   </div>
 
                   {/* Métricas da Campanha em Grid Responsivo */}
-                  <div className="grid grid-cols-4 gap-2 sm:gap-6 text-center bg-slate-50 lg:bg-transparent p-3 lg:p-0 rounded-xl">
+                  <div className="grid grid-cols-4 gap-2 sm:gap-6 text-center bg-slate-50 dark:bg-slate-800/60 lg:bg-transparent lg:dark:bg-transparent p-3 lg:p-0 rounded-xl">
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                         Destinatários
                       </span>
-                      <span className="text-sm sm:text-lg font-bold text-slate-800">{c.totalCount}</span>
+                      <span className="text-sm sm:text-lg font-bold text-slate-800 dark:text-slate-100">{c.totalCount}</span>
                     </div>
 
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                         Enviadas
                       </span>
-                      <span className="text-sm sm:text-lg font-bold text-blue-600">{c.sentCount}</span>
+                      <span className="text-sm sm:text-lg font-bold text-blue-600 dark:text-blue-400">{c.sentCount}</span>
                     </div>
 
                     <div>
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                         Entregues
                       </span>
-                      <span className="text-sm sm:text-lg font-bold text-emerald-600">
+                      <span className="text-sm sm:text-lg font-bold text-emerald-600 dark:text-emerald-400">
                         {c.deliveredCount}
                         <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
                           {' '}({deliveryPercent}%)
@@ -228,7 +228,7 @@ export default function CampaignsPage() {
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                         Lidas
                       </span>
-                      <span className="text-sm sm:text-lg font-bold text-indigo-600">
+                      <span className="text-sm sm:text-lg font-bold text-purple-600 dark:text-purple-400">
                         {c.readCount}
                         <span className="text-[10px] font-normal text-slate-400 hidden sm:inline">
                           {' '}({readPercent}%)
@@ -241,7 +241,7 @@ export default function CampaignsPage() {
                   <div>
                     <button
                       onClick={() => handleOpenDetails(c.id)}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center gap-1.5 w-full lg:w-auto justify-center"
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 w-full lg:w-auto justify-center"
                     >
                       <span>Ver Destinatários</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -254,18 +254,18 @@ export default function CampaignsPage() {
         )}
       </div>
 
-      {/* Modal de Criação de Campanha (Totalmente Responsivo) */}
+      {/* Modal de Criação de Campanha (Dark Glow Glassmorphism) */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-100 my-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-100">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Send className="w-5 h-5 text-emerald-600" />
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-slate-200 dark:border-white/10 my-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Send className="w-5 h-5 text-emerald-500" />
                 Nova Campanha Multicanal
               </h2>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -274,7 +274,7 @@ export default function CampaignsPage() {
             <form onSubmit={handleCreateCampaign} className="space-y-4 sm:space-y-5 mt-4">
               {/* Seletor de Canal */}
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">
                   Canal de Transmissão
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -283,11 +283,11 @@ export default function CampaignsPage() {
                     onClick={() => setChannel('WHATSAPP')}
                     className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all text-left ${
                       channel === 'WHATSAPP'
-                        ? 'border-emerald-500 bg-emerald-50/50 text-emerald-900 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className={`p-2 rounded-lg ${channel === 'WHATSAPP' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                    <div className={`p-2 rounded-lg ${channel === 'WHATSAPP' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
                       <Smartphone className="w-4 h-4" />
                     </div>
                     <div>
@@ -301,11 +301,11 @@ export default function CampaignsPage() {
                     onClick={() => setChannel('EMAIL')}
                     className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all text-left ${
                       channel === 'EMAIL'
-                        ? 'border-purple-500 bg-purple-50/50 text-purple-900 ring-2 ring-purple-500/20'
-                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                        ? 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 ring-2 ring-purple-500/20'
+                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className={`p-2 rounded-lg ${channel === 'EMAIL' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                    <div className={`p-2 rounded-lg ${channel === 'EMAIL' ? 'bg-purple-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
@@ -317,7 +317,7 @@ export default function CampaignsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Nome da Campanha
                 </label>
                 <input
@@ -326,14 +326,14 @@ export default function CampaignsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ex: Oferta Especial de Sexta"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               {channel === 'EMAIL' ? (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                       Assunto do E-mail (Subject)
                     </label>
                     <input
@@ -342,7 +342,7 @@ export default function CampaignsPage() {
                       value={emailSubject}
                       onChange={(e) => setEmailSubject(e.target.value)}
                       placeholder="Ex: 🔥 Chegou sua condição exclusiva no ZapFlow!"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
                     />
                   </div>
 
@@ -351,14 +351,14 @@ export default function CampaignsPage() {
                     <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                       Prévia do E-mail Promocional (com Opt-Out LGPD)
                     </span>
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
-                      <div className="border-b border-slate-200 pb-2">
-                        <span className="font-semibold text-slate-900">De:</span> ZapFlow &lt;contato@zapflow.io&gt;<br />
-                        <span className="font-semibold text-slate-900">Assunto:</span> {emailSubject || '🔥 Novidades e Ofertas Exclusivas'}
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-2">
+                      <div className="border-b border-slate-200 dark:border-slate-700 pb-2">
+                        <span className="font-semibold text-slate-900 dark:text-white">De:</span> ZapFlow &lt;contato@zapflow.io&gt;<br />
+                        <span className="font-semibold text-slate-900 dark:text-white">Assunto:</span> {emailSubject || '🔥 Novidades e Ofertas Exclusivas'}
                       </div>
                       <p>Olá, <strong>[Nome do Cliente]</strong>!</p>
                       <p>Temos uma oportunidade especial preparada para você hoje. Aproveite condições exclusivas de lançamento.</p>
-                      <div className="pt-3 border-t border-slate-200 text-[10px] text-slate-400">
+                      <div className="pt-3 border-t border-slate-200 dark:border-slate-700 text-[10px] text-slate-400">
                         🛡️ Você recebeu esta comunicação porque autorizou o recebimento de e-mails. Para cancelar sua inscrição, responda SAIR ou gerencie seu consentimento.
                       </div>
                     </div>
@@ -367,13 +367,13 @@ export default function CampaignsPage() {
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                       Modelo de Mensagem / Template
                     </label>
                     <select
                       value={selectedTemplate}
                       onChange={(e) => setSelectedTemplate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-800"
                     >
                       {templates.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -389,8 +389,8 @@ export default function CampaignsPage() {
                       <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                         Prévia da Mensagem no Celular
                       </span>
-                      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#efeae2] border border-slate-200 max-w-sm mx-auto shadow-inner">
-                        <div className="bg-white p-3 rounded-2xl rounded-tl-sm shadow-sm text-xs text-slate-800 leading-relaxed font-sans">
+                      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#efeae2] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-w-sm mx-auto shadow-inner">
+                        <div className="bg-white dark:bg-slate-800 p-3 rounded-2xl rounded-tl-sm shadow-sm text-xs text-slate-800 dark:text-slate-100 leading-relaxed font-sans">
                           <p>{activeTemplate.body.replace('{{1}}', 'Cliente').replace('{{2}}', 'desconto exclusivo')}</p>
                           <span className="block text-[10px] text-slate-400 text-right mt-1.5">
                             12:30 ✓✓
@@ -403,19 +403,19 @@ export default function CampaignsPage() {
               )}
 
               {/* Proteção LGPD e Audiência */}
-              <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <div className="p-3.5 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
                   <span className="flex items-center gap-1.5">
-                    <Users className="w-4 h-4 text-emerald-600" />
+                    <Users className="w-4 h-4 text-emerald-500" />
                     Destinatários Elegíveis:
                   </span>
-                  <span className="text-emerald-700 font-extrabold text-sm">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-sm">
                     {eligibleContacts.length} contatos
                   </span>
                 </div>
                 {optOutCount > 0 && (
-                  <p className="text-[11px] text-amber-700 flex items-start gap-1.5 leading-tight">
-                    <ShieldCheck className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 flex items-start gap-1.5 leading-tight">
+                    <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
                     <span>
                       {optOutCount} contato(s) com Opt-Out foram excluídos para proteger seu número.
                     </span>
@@ -427,14 +427,14 @@ export default function CampaignsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={creating || eligibleContacts.length === 0}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-200 transition-all disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50 flex items-center gap-2"
                 >
                   <Send className="w-4 h-4" />
                   {creating ? 'Disparando...' : 'Iniciar Disparo'}
@@ -445,20 +445,20 @@ export default function CampaignsPage() {
         </div>
       )}
 
-      {/* Modal de Detalhes dos Destinatários (Responsivo) */}
+      {/* Modal de Detalhes dos Destinatários */}
       {selectedCampaign && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">{selectedCampaign.name}</h2>
-                <p className="text-[11px] sm:text-xs text-slate-500">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">{selectedCampaign.name}</h2>
+                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                   Total de destinatários: {selectedCampaign.recipients?.length || 0}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedCampaign(null)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -466,31 +466,31 @@ export default function CampaignsPage() {
 
             <div className="overflow-y-auto flex-1 mt-3">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0">
+                <thead className="bg-slate-50 dark:bg-slate-800/80 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Destinatário</th>
                     <th className="py-2 px-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
                   {selectedCampaign.recipients?.map((r: any) => (
-                    <tr key={r.id} className="hover:bg-slate-50">
+                    <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                       <td className="py-2.5 px-3">
-                        <p className="font-bold text-slate-900">{r.contactName}</p>
-                        <p className="font-mono text-[11px] text-slate-500">{r.phone}</p>
+                        <p className="font-bold text-slate-900 dark:text-white">{r.contactName}</p>
+                        <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">{r.phone}</p>
                       </td>
                       <td className="py-2.5 px-3">
                         <span
                           className={`px-2 py-0.5 rounded-full font-bold uppercase text-[9px] ${
                             r.status === 'READ'
-                              ? 'bg-indigo-50 text-indigo-700'
+                              ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
                               : r.status === 'DELIVERED'
-                              ? 'bg-emerald-50 text-emerald-700'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                               : r.status === 'SENT'
-                              ? 'bg-blue-50 text-blue-700'
+                              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
                               : r.status === 'FAILED'
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {r.status}
@@ -502,10 +502,10 @@ export default function CampaignsPage() {
               </table>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex justify-end">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
               <button
                 onClick={() => setSelectedCampaign(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold"
               >
                 Fechar
               </button>

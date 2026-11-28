@@ -207,29 +207,29 @@ export default function ChannelsPage() {
   return (
     <div className="space-y-6 sm:space-y-8 max-w-5xl">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Canais de Envio & Integrações
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
           Gerencie suas conexões de WhatsApp e configure o serviço de E-mail Marketing Brevo.
         </p>
       </div>
 
       {successMsg && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Abas Superiores: WhatsApp vs E-mail */}
-      <div className="flex border-b border-slate-200 gap-4">
+      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-4">
         <button
           onClick={() => setActiveTab('WHATSAPP')}
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === 'WHATSAPP'
-              ? 'border-emerald-600 text-emerald-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Smartphone className="w-4 h-4" />
@@ -240,8 +240,8 @@ export default function ChannelsPage() {
           onClick={() => setActiveTab('EMAIL')}
           className={`pb-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
             activeTab === 'EMAIL'
-              ? 'border-emerald-600 text-emerald-600'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
+              : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
           }`}
         >
           <Mail className="w-4 h-4" />
@@ -259,20 +259,20 @@ export default function ChannelsPage() {
               onClick={() => setProvider('SIMULATED')}
               className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                 provider === 'SIMULATED'
-                  ? 'border-emerald-500 bg-emerald-50/40 shadow-md ring-2 ring-emerald-400/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/40 shadow-md ring-2 ring-emerald-400/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-base">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-base">
                     🧪
                   </div>
-                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'SIMULATED' ? 'text-emerald-600' : 'text-slate-300'}`} />
+                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'SIMULATED' ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'}`} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Modo Simulado</h3>
-                <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">Testes & Demonstração</span>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">Modo Simulado</h3>
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">Testes & Demonstração</span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Ideal para testar sem custo. Simula entregas e leituras automáticas em tempo real.
                 </p>
               </div>
@@ -283,20 +283,20 @@ export default function ChannelsPage() {
               onClick={() => setProvider('EVOLUTION_API')}
               className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                 provider === 'EVOLUTION_API'
-                  ? 'border-emerald-500 bg-emerald-50/40 shadow-md ring-2 ring-emerald-400/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-purple-500 bg-purple-50/40 dark:bg-purple-950/40 shadow-md ring-2 ring-purple-400/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
                     <QrCode className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'EVOLUTION_API' ? 'text-emerald-600' : 'text-slate-300'}`} />
+                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'EVOLUTION_API' ? 'text-purple-500' : 'text-slate-300 dark:text-slate-600'}`} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Gateway QR Code</h3>
-                <span className="text-[11px] text-purple-700 font-semibold block mt-0.5">Evolution API</span>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">Gateway QR Code</h3>
+                <span className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">Evolution API</span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Conecte qualquer celular lendo o QR Code na tela. Sem taxas por envio da Meta.
                 </p>
               </div>
@@ -307,20 +307,20 @@ export default function ChannelsPage() {
               onClick={() => setProvider('CLOUD_API')}
               className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                 provider === 'CLOUD_API'
-                  ? 'border-emerald-500 bg-emerald-50/40 shadow-md ring-2 ring-emerald-400/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/40 shadow-md ring-2 ring-blue-400/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-bold">
                     <Globe className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'CLOUD_API' ? 'text-emerald-600' : 'text-slate-300'}`} />
+                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${provider === 'CLOUD_API' ? 'text-blue-500' : 'text-slate-300 dark:text-slate-600'}`} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Meta Cloud API</h3>
-                <span className="text-[11px] text-blue-700 font-semibold block mt-0.5">Oficial da Meta</span>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">Meta Cloud API</h3>
+                <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold block mt-0.5">Oficial da Meta</span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   API oficial corporativa com alta entregabilidade e suporte a templates homologados.
                 </p>
               </div>
@@ -328,14 +328,14 @@ export default function ChannelsPage() {
           </div>
 
           {/* Formulário de Configuração WhatsApp */}
-          <form onSubmit={handleSaveWhatsApp} className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
+          <form onSubmit={handleSaveWhatsApp} className="bg-white dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl space-y-5">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
               Dados da Linha de WhatsApp
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Nome de Exibição
                 </label>
                 <input
@@ -343,12 +343,12 @@ export default function ChannelsPage() {
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Número Comercial com DDD
                 </label>
                 <input
@@ -356,21 +356,21 @@ export default function ChannelsPage() {
                   required
                   value={displayPhoneNumber}
                   onChange={(e) => setDisplayPhoneNumber(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                 />
               </div>
             </div>
 
             {/* Configurações específicas para Evolution API / Gateway QR Code */}
             {provider === 'EVOLUTION_API' && (
-              <div className="p-4 sm:p-5 rounded-xl bg-purple-50/50 border border-purple-200 space-y-4">
+              <div className="p-4 sm:p-5 rounded-xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div>
-                    <h3 className="text-xs sm:text-sm font-bold text-purple-900 flex items-center gap-1.5">
-                      <Server className="w-4 h-4 text-purple-600" />
+                    <h3 className="text-xs sm:text-sm font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
+                      <Server className="w-4 h-4 text-purple-500" />
                       Instância Evolution API
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-purple-700 mt-0.5">
+                    <p className="text-[11px] sm:text-xs text-purple-700 dark:text-purple-300 mt-0.5">
                       Gere e escaneie o QR Code na tela para parear seu celular.
                     </p>
                   </div>
@@ -378,7 +378,7 @@ export default function ChannelsPage() {
                   <button
                     type="button"
                     onClick={handleFetchQrCode}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all w-full sm:w-auto"
+                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all w-full sm:w-auto"
                   >
                     <QrCode className="w-4 h-4" />
                     <span>Gerar / Escanear QR Code</span>
@@ -387,7 +387,7 @@ export default function ChannelsPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                       URL da API
                     </label>
                     <input
@@ -396,12 +396,12 @@ export default function ChannelsPage() {
                       value={evolutionUrl}
                       onChange={(e) => setEvolutionUrl(e.target.value)}
                       placeholder="Ex: https://evolution-api-v2-3-8-d8mu.onrender.com"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                       Nome da Instância
                     </label>
                     <input
@@ -410,13 +410,13 @@ export default function ChannelsPage() {
                       value={evolutionInstance}
                       onChange={(e) => setEvolutionInstance(e.target.value)}
                       placeholder="Ex: zapflow-comercial-01"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     API Key de Acesso (AUTHENTICATION_API_KEY)
                   </label>
                   <input
@@ -424,7 +424,7 @@ export default function ChannelsPage() {
                     value={evolutionApiKey}
                     onChange={(e) => setEvolutionApiKey(e.target.value)}
                     placeholder="Chave configurada na Evolution API"
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                   />
                 </div>
               </div>
@@ -432,15 +432,15 @@ export default function ChannelsPage() {
 
             {/* Configurações específicas para Meta Cloud API */}
             {provider === 'CLOUD_API' && (
-              <div className="p-4 sm:p-5 rounded-xl bg-blue-50/50 border border-blue-200 space-y-4">
-                <h3 className="text-xs sm:text-sm font-bold text-blue-900 flex items-center gap-1.5">
-                  <Key className="w-4 h-4 text-blue-600" />
+              <div className="p-4 sm:p-5 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60 space-y-4">
+                <h3 className="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+                  <Key className="w-4 h-4 text-blue-500" />
                   Credenciais da Meta for Developers
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                       Phone Number ID
                     </label>
                     <input
@@ -449,12 +449,12 @@ export default function ChannelsPage() {
                       value={phoneNumberId}
                       onChange={(e) => setPhoneNumberId(e.target.value)}
                       placeholder="Ex: 1064829374928"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                       WABA ID
                     </label>
                     <input
@@ -463,13 +463,13 @@ export default function ChannelsPage() {
                       value={wabaId}
                       onChange={(e) => setWabaId(e.target.value)}
                       placeholder="Ex: 294827104928"
-                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                      className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Permanent System User Access Token
                   </label>
                   <input
@@ -477,7 +477,7 @@ export default function ChannelsPage() {
                     value={accessToken}
                     onChange={(e) => setAccessToken(e.target.value)}
                     placeholder="EAAB..."
-                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                   />
                 </div>
               </div>
@@ -487,7 +487,7 @@ export default function ChannelsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition-all w-full sm:w-auto disabled:opacity-50"
+                className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all w-full sm:w-auto disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 {saving ? 'Salvando...' : 'Salvar Provedor WhatsApp'}
@@ -506,20 +506,20 @@ export default function ChannelsPage() {
               onClick={() => setEmailProvider('SIMULATED')}
               className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                 emailProvider === 'SIMULATED'
-                  ? 'border-emerald-500 bg-emerald-50/40 shadow-md ring-2 ring-emerald-400/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/40 shadow-md ring-2 ring-emerald-400/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold">
                     🧪
                   </div>
-                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${emailProvider === 'SIMULATED' ? 'text-emerald-600' : 'text-slate-300'}`} />
+                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${emailProvider === 'SIMULATED' ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'}`} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Modo Simulado de E-mail</h3>
-                <span className="text-[11px] text-emerald-700 font-semibold block mt-0.5">Testes Imediatos</span>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">Modo Simulado de E-mail</h3>
+                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">Testes Imediatos</span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Permite criar campanhas de e-mail e simular disparos sem precisar de chave do Brevo.
                 </p>
               </div>
@@ -529,20 +529,20 @@ export default function ChannelsPage() {
               onClick={() => setEmailProvider('BREVO')}
               className={`p-4 sm:p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
                 emailProvider === 'BREVO'
-                  ? 'border-emerald-500 bg-emerald-50/40 shadow-md ring-2 ring-emerald-400/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'border-purple-500 bg-purple-50/40 dark:bg-purple-950/40 shadow-md ring-2 ring-purple-400/20'
+                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-2 sm:mb-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
                     <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${emailProvider === 'BREVO' ? 'text-emerald-600' : 'text-slate-300'}`} />
+                  <Radio className={`w-4 h-4 sm:w-5 sm:h-5 ${emailProvider === 'BREVO' ? 'text-purple-500' : 'text-slate-300 dark:text-slate-600'}`} />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">Brevo (Sendinblue) Oficial</h3>
-                <span className="text-[11px] text-blue-700 font-semibold block mt-0.5">300 envios/dia Grátis (~9.000/mês)</span>
-                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                <h3 className="font-bold text-slate-900 dark:text-white text-sm">Brevo (Sendinblue) Oficial</h3>
+                <span className="text-[11px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">300 envios/dia Grátis (~9.000/mês)</span>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Dispare e-mails promocionais reais com alta entregabilidade usando sua conta gratuita do Brevo.
                 </p>
               </div>
@@ -550,14 +550,14 @@ export default function ChannelsPage() {
           </div>
 
           {/* Formulário de Configuração do Brevo */}
-          <form onSubmit={handleSaveEmail} className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 pb-2 border-b border-slate-100">
+          <form onSubmit={handleSaveEmail} className="bg-white dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl space-y-5">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-100 dark:border-slate-800">
               Configurações de Remetente de E-mail
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Nome do Remetente (Quem envia)
                 </label>
                 <input
@@ -566,12 +566,12 @@ export default function ChannelsPage() {
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
                   placeholder="Ex: Minha Loja Oficial"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   E-mail do Remetente (Cadastrado no Brevo)
                 </label>
                 <input
@@ -580,18 +580,18 @@ export default function ChannelsPage() {
                   value={senderEmail}
                   onChange={(e) => setSenderEmail(e.target.value)}
                   placeholder="Ex: contato@minhaempresa.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
             </div>
 
             {emailProvider === 'BREVO' && (
-              <div className="p-4 sm:p-5 rounded-xl bg-blue-50/50 border border-blue-200 space-y-3">
-                <h3 className="text-xs sm:text-sm font-bold text-blue-900 flex items-center gap-1.5">
-                  <Key className="w-4 h-4 text-blue-600" />
+              <div className="p-4 sm:p-5 rounded-xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 space-y-3">
+                <h3 className="text-xs sm:text-sm font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
+                  <Key className="w-4 h-4 text-purple-500" />
                   Chave de API do Brevo (v3)
                 </h3>
-                <p className="text-xs text-blue-700">
+                <p className="text-xs text-purple-700 dark:text-purple-300">
                   Obtenha em: <em>app.brevo.com ➔ Configurações ➔ Chaves de API (SMTP & API)</em>.
                 </p>
 
@@ -600,7 +600,7 @@ export default function ChannelsPage() {
                   value={brevoApiKey}
                   onChange={(e) => setBrevoApiKey(e.target.value)}
                   placeholder="xkeysib-..."
-                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-mono"
+                  className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs sm:text-sm font-mono"
                 />
               </div>
             )}
@@ -609,7 +609,7 @@ export default function ChannelsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition-all w-full sm:w-auto disabled:opacity-50"
+                className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all w-full sm:w-auto disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 {saving ? 'Salvando...' : 'Salvar Canal de E-mail'}
@@ -618,12 +618,12 @@ export default function ChannelsPage() {
           </form>
 
           {/* Teste de Disparo de E-mail */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <Send className="w-4 h-4 text-emerald-600" />
+          <div className="bg-white dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm dark:shadow-2xl space-y-4">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Send className="w-4 h-4 text-emerald-500" />
               Enviar E-mail de Teste
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Valide se o canal de e-mail está funcionando disparando uma mensagem de validação agora.
             </p>
 
@@ -633,13 +633,13 @@ export default function ChannelsPage() {
                 value={testEmailTo}
                 onChange={(e) => setTestEmailTo(e.target.value)}
                 placeholder="Digite seu e-mail para receber o teste..."
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
               <button
                 type="button"
                 onClick={handleSendTestEmail}
                 disabled={sendingTest}
-                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="px-5 py-2.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
                 <Mail className="w-4 h-4" />
                 {sendingTest ? 'Enviando...' : 'Disparar Teste'}
@@ -651,16 +651,16 @@ export default function ChannelsPage() {
 
       {/* Modal QR Code */}
       {qrCodeModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-100 text-center">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-purple-600" />
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 text-center">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <QrCode className="w-4 h-4 text-purple-500" />
                 Conectar WhatsApp via QR Code
               </h3>
               <button
                 onClick={() => setQrCodeModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -669,16 +669,16 @@ export default function ChannelsPage() {
             <div className="py-6 flex flex-col items-center justify-center min-h-[260px]">
               {loadingQr ? (
                 <div className="flex flex-col items-center gap-3">
-                  <RefreshCw className="w-8 h-8 text-purple-600 animate-spin" />
-                  <p className="text-xs text-slate-500 font-medium">
+                  <RefreshCw className="w-8 h-8 text-purple-500 animate-spin" />
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                     Gerando QR Code na Evolution API...
                   </p>
                 </div>
               ) : alreadyConnected ? (
-                <div className="flex flex-col items-center gap-2 text-emerald-600">
+                <div className="flex flex-col items-center gap-2 text-emerald-500">
                   <CheckCircle2 className="w-12 h-12" />
-                  <p className="font-bold text-sm text-slate-800">Instância já Conectada!</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-bold text-sm text-slate-800 dark:text-slate-100">Instância já Conectada!</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     O WhatsApp já está autenticado e pronto para disparos.
                   </p>
                 </div>
@@ -691,15 +691,15 @@ export default function ChannelsPage() {
                       className="w-52 h-52 sm:w-56 sm:h-56 object-contain rounded-lg"
                     />
                   </div>
-                  <div className="text-xs text-slate-600 space-y-1">
-                    <p className="font-bold text-slate-800">Como escanear:</p>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                    <p className="font-bold text-slate-800 dark:text-slate-100">Como escanear:</p>
                     <p>1. Abra o WhatsApp no seu celular</p>
                     <p>2. Toque em <strong>Aparelhos Conectados</strong></p>
                     <p>3. Aponte a câmera para a tela</p>
                   </div>
                 </div>
               ) : qrError ? (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-left">
+                <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs text-left">
                   <p className="font-bold mb-1 flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4" /> Erro ao carregar QR Code:
                   </p>
@@ -710,7 +710,7 @@ export default function ChannelsPage() {
 
             <button
               onClick={() => setQrCodeModal(false)}
-              className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+              className="w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
               Fechar
             </button>

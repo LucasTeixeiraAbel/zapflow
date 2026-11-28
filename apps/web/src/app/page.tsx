@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import Hero3DCanvas from '@/components/3d/Hero3DCanvas';
 import {
   Sun,
@@ -96,32 +97,14 @@ export default function HomePage() {
   const router = useRouter();
   const { user, token } = useAuth();
 
-  // 1. Estado de Tema (Claro / Escuro)
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  // 1. Estado de Tema Global (Claro / Escuro unificado via ThemeContext)
+  const { theme, toggleTheme, isDark } = useTheme();
 
   // 2. Estado de Cor Selecionada (Showcase 3D)
   const [selectedColor, setSelectedColor] = useState<ColorVariant>(COLOR_VARIANTS[1]); // Cyber Purple padrão
 
   // 3. Hotspot ativo em Crafted Perfection
   const [activeHotspot, setActiveHotspot] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Lê preferência de tema do localStorage ou SO
-    const saved = localStorage.getItem('zapflow_theme');
-    if (saved === 'light' || saved === 'dark') {
-      setTheme(saved);
-    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      setTheme('light');
-    }
-  }, []);
-
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    localStorage.setItem('zapflow_theme', next);
-  };
-
-  const isDark = theme === 'dark';
 
   return (
     <div
