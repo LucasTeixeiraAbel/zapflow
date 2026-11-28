@@ -26,84 +26,14 @@ import {
   Compass,
 } from 'lucide-react';
 
-interface ColorVariant {
-  id: string;
-  name: string;
-  category: string;
-  hex: string;
-  gradient: string;
-  haloClass: string;
-  description: string;
-}
-
-const COLOR_VARIANTS: ColorVariant[] = [
-  {
-    id: 'obsidian-orange',
-    name: 'Original Obsidian',
-    category: 'Edição Especial de Lançamento',
-    hex: '#f97316',
-    gradient: 'from-orange-500 to-red-600',
-    haloClass: 'from-orange-500/25 via-red-500/20 to-orange-500/10',
-    description: 'Chassi em titânio fosco com acentos quentes de cobre vulcânico e ressonância de graves enriquecida.',
-  },
-  {
-    id: 'cyber-purple',
-    name: 'Cyber Purple',
-    category: 'Série Neon Hi-Tech',
-    hex: '#a855f7',
-    gradient: 'from-purple-500 via-pink-500 to-blue-600',
-    haloClass: 'from-purple-500/30 via-indigo-500/20 to-pink-500/10',
-    description: 'Reflexos iridescentes em púrpura profundo com iluminação volumétrica para alta performance multicanal.',
-  },
-  {
-    id: 'midnight-black',
-    name: 'Midnight Black',
-    category: 'Elegância Minimalista',
-    hex: '#38bdf8',
-    gradient: 'from-slate-700 to-slate-950',
-    haloClass: 'from-cyan-500/20 via-blue-500/15 to-transparent',
-    description: 'Acabamento cerâmico ultraescuro com amortecimento de vibrações e anéis cianita luminescentes.',
-  },
-  {
-    id: 'ocean-blue',
-    name: 'Ocean Blue',
-    category: 'Série Acústica Marinha',
-    hex: '#2563eb',
-    gradient: 'from-blue-600 to-cyan-500',
-    haloClass: 'from-blue-600/30 via-cyan-500/20 to-transparent',
-    description: 'Tonalidade azul cobalto inspirada em profundidades oceânicas com isolamento de sinal estéreo imersivo.',
-  },
-  {
-    id: 'forest-emerald',
-    name: 'Forest Emerald',
-    category: 'Edição Bio-Sintética',
-    hex: '#10b981',
-    gradient: 'from-emerald-500 to-teal-700',
-    haloClass: 'from-emerald-500/30 via-teal-500/20 to-transparent',
-    description: 'Estrutura verde esmeralda com drivers de biocelulose para máxima fidelidade na entrega de mensagens.',
-  },
-  {
-    id: 'rose-gold',
-    name: 'Rose Gold',
-    category: 'Linha Luxo & Design',
-    hex: '#f43f5e',
-    gradient: 'from-pink-400 to-rose-600',
-    haloClass: 'from-rose-500/30 via-pink-500/20 to-transparent',
-    description: 'Folheado em liga nobre de ouro rosa com almofadas de couro sintético de alta maciez térmica.',
-  },
-];
-
 export default function HomePage() {
   const router = useRouter();
   const { user, token } = useAuth();
 
-  // 1. Estado de Tema Global (Claro / Escuro unificado via ThemeContext)
-  const { theme, toggleTheme, isDark } = useTheme();
+  // 1. Estado de Tema Global (Claro / Escuro + Acento Cromático unificado)
+  const { theme, toggleTheme, isDark, accentColor } = useTheme();
 
-  // 2. Estado de Cor Selecionada (Showcase 3D)
-  const [selectedColor, setSelectedColor] = useState<ColorVariant>(COLOR_VARIANTS[1]); // Cyber Purple padrão
-
-  // 3. Hotspot ativo em Crafted Perfection
+  // 2. Hotspot ativo em Crafted Perfection
   const [activeHotspot, setActiveHotspot] = useState<number | null>(null);
 
   return (
@@ -141,7 +71,7 @@ export default function HomePage() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between">
           {/* Logo Estilizado */}
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href={token ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 via-pink-500 to-blue-500 p-[1.5px] shadow-lg shadow-purple-500/20 group-hover:scale-105 transition-transform">
               <div
                 className={`w-full h-full rounded-[10px] flex items-center justify-center font-black text-base ${
@@ -175,12 +105,6 @@ export default function HomePage() {
               className={`transition-colors ${isDark ? 'text-white/70 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
             >
               Proteção & Conformidade
-            </a>
-            <a
-              href="#colors"
-              className={`transition-colors ${isDark ? 'text-white/70 hover:text-white' : 'text-slate-600 hover:text-slate-900'}`}
-            >
-              Showcase 3D
             </a>
           </nav>
 
@@ -227,7 +151,7 @@ export default function HomePage() {
         {/* Halo e Anéis Concéntricos de Iluminação Sonora */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[34rem] h-[34rem] sm:w-[44rem] sm:h-[44rem] pointer-events-none">
           <div
-            className={`w-full h-full rounded-full bg-gradient-to-tr ${selectedColor.haloClass} blur-3xl animate-pulse opacity-70`}
+            className={`w-full h-full rounded-full bg-gradient-to-tr ${accentColor?.haloClass || 'from-purple-500/30 via-indigo-500/20 to-pink-500/10'} blur-3xl animate-pulse opacity-70`}
           />
           <div className="absolute inset-4 rounded-full border border-purple-500/20 animate-spin [animation-duration:45s]" />
           <div className="absolute inset-16 rounded-full border border-blue-500/15 animate-spin [animation-duration:30s] [animation-direction:reverse]" />
@@ -266,7 +190,7 @@ export default function HomePage() {
         {/* Canvas 3D Interativo Centralizado */}
         <div className="w-full max-w-2xl h-[380px] sm:h-[480px] md:h-[540px] relative z-10 mx-auto flex items-center justify-center">
           <Hero3DCanvas
-            colorHex={selectedColor.hex}
+            colorHex={accentColor?.hex || '#a855f7'}
             theme={theme}
             variant="hero"
             interactive={true}
@@ -303,17 +227,17 @@ export default function HomePage() {
               <ArrowRight className="w-4 h-4" />
             </Link>
 
-            <a
-              href="#colors"
+            <Link
+              href={token ? '/settings' : '/login'}
               className={`px-8 py-3.5 rounded-full text-sm sm:text-base font-semibold border backdrop-blur-md transition-all flex items-center gap-2 w-full sm:w-auto justify-center ${
                 isDark
                   ? 'border-white/20 hover:border-white/40 bg-white/5 text-white'
                   : 'border-slate-300 hover:border-slate-400 bg-white/80 text-slate-800 shadow-sm'
               }`}
             >
-              <span>Personalizar Visual</span>
+              <span>Personalizar nos Ajustes</span>
               <Sliders className="w-4 h-4 text-purple-400" />
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -346,7 +270,7 @@ export default function HomePage() {
         {/* Modelo 3D com Hotspots Interativos */}
         <div className="relative w-full max-w-3xl h-[400px] sm:h-[460px] mx-auto rounded-3xl border border-white/10 overflow-hidden bg-gradient-to-b from-white/[0.03] to-transparent p-4 flex items-center justify-center">
           <Hero3DCanvas
-            colorHex={selectedColor.hex}
+            colorHex={accentColor?.hex || '#a855f7'}
             theme={theme}
             variant="features"
             interactive={true}
@@ -566,74 +490,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SEÇÃO 4: EXPRESS YOURSELF (SHOWCASE 3D DE CORES E VARIANTES) */}
-      <section id="colors" className="py-24 px-4 sm:px-6 lg:px-8 relative z-10 max-w-7xl mx-auto">
-        <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-blue-400">
-            Design Personalizado
-          </span>
-          <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight">
-            Express{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-purple-400 to-blue-400">
-              Yourself
-            </span>
-          </h2>
-          <p className={`text-sm sm:text-base ${isDark ? 'text-white/60' : 'text-slate-600'}`}>
-            Escolha uma das 6 personalidades cromáticas abaixo para transformar instantaneamente a iluminação 3D, o halo e a aura sonora do produto em tempo real.
-          </p>
-        </div>
-
-        {/* Display do Modelo 3D com a Cor Ativa */}
-        <div className="relative w-full max-w-3xl h-[420px] sm:h-[480px] mx-auto flex items-center justify-center">
-          <div
-            className={`absolute inset-8 rounded-full bg-gradient-to-tr ${selectedColor.haloClass} blur-3xl opacity-80 transition-all duration-700`}
-          />
-          <Hero3DCanvas
-            colorHex={selectedColor.hex}
-            theme={theme}
-            variant="colors"
-            interactive={true}
-          />
-        </div>
-
-        {/* Nome e Descrição da Variante Atual */}
-        <div className="text-center max-w-xl mx-auto mt-4 space-y-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-purple-400">
-            {selectedColor.category}
-          </span>
-          <h3 className="text-2xl sm:text-3xl font-extrabold">{selectedColor.name}</h3>
-          <p className={`text-xs sm:text-sm leading-relaxed ${isDark ? 'text-white/70' : 'text-slate-600'}`}>
-            {selectedColor.description}
-          </p>
-        </div>
-
-        {/* Seletor Interativo das 6 Cores */}
-        <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-10">
-          {COLOR_VARIANTS.map((v) => {
-            const isSelected = selectedColor.id === v.id;
-            return (
-              <button
-                key={v.id}
-                onClick={() => setSelectedColor(v)}
-                className={`group relative p-1.5 rounded-full transition-all duration-300 ${
-                  isSelected ? 'scale-110 ring-4 ring-white/60 shadow-2xl' : 'hover:scale-105 opacity-80 hover:opacity-100'
-                }`}
-              >
-                <div
-                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr ${v.gradient} shadow-md flex items-center justify-center`}
-                >
-                  {isSelected && <CheckCircle2 className="w-5 h-5 text-white drop-shadow-md" />}
-                </div>
-                <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 text-[10px] font-bold tracking-tight whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                  {v.name}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* SEÇÃO 5: CTA FINAL CINEMATOGRÁFICO */}
+      {/* SEÇÃO 4: CTA FINAL CINEMATOGRÁFICO */}
       <section
         className={`py-24 px-4 sm:px-6 lg:px-8 relative z-10 text-center transition-colors ${
           isDark

@@ -8,6 +8,7 @@ import {
   Users,
   Send,
   Smartphone,
+  Sliders,
   LogOut,
   Building2,
   ShieldCheck,
@@ -24,7 +25,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, tenant, logout } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { theme, toggleTheme, isDark, accentColor } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Não renderiza a casca do Dashboard na Landing Page, Login e Páginas Legais
@@ -37,6 +38,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { href: '/contacts', label: 'Contatos & Opt-Out', icon: Users },
     { href: '/campaigns', label: 'Campanhas & Disparos', icon: Send },
     { href: '/whatsapp', label: 'Canais de Envio', icon: Smartphone },
+    { href: '/settings', label: 'Ajustes & Tema', icon: Sliders },
   ];
 
   const handleNavClick = () => {
@@ -66,7 +68,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Top Header Mobile com Glassmorphism */}
       <header className="md:hidden bg-white/70 dark:bg-black/60 backdrop-blur-2xl border-b border-slate-200/80 dark:border-white/10 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-        <div className="flex items-center gap-2.5">
+        <Link href="/dashboard" className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center text-white font-bold text-sm shadow-[0_0_15px_rgba(168,85,247,0.4)]">
             ⚡
           </div>
@@ -76,7 +78,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               {tenant?.name || 'Enterprise'}
             </span>
           </div>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-2">
           <button
@@ -113,7 +115,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="overflow-y-auto">
           {/* Logo e Nome */}
           <div className="p-6 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-3 group">
+            <Link href="/dashboard" className="flex items-center gap-3 group">
               <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center text-white font-black text-xl shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:scale-105 transition-transform duration-300">
                 ⚡
               </div>
@@ -162,7 +164,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   onClick={handleNavClick}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
                     isActive
-                      ? 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 text-white shadow-[0_0_20px_rgba(168,85,247,0.35)] border border-purple-400/30'
+                      ? `bg-gradient-to-r ${accentColor?.gradient || 'from-purple-600 via-indigo-600 to-purple-600'} text-white shadow-[0_0_20px_rgba(168,85,247,0.35)] border border-white/20`
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/[0.05] border border-transparent'
                   }`}
                 >
