@@ -5,11 +5,26 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { ShieldCheck, ArrowRight, ArrowLeft, Zap, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
+import {
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+  Zap,
+  Sparkles,
+  AlertCircle,
+  Sun,
+  Moon,
+  Lock,
+  Mail,
+  User,
+  Building,
+} from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { theme, toggleTheme, isDark } = useTheme();
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +72,6 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      // Tenta registrar uma empresa demo se não existir, ou logar
       const demoEmail = 'demo@zapflow.io';
       const demoPass = 'ZapFlow@2026';
       try {
@@ -85,40 +99,70 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background Decorativo */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-emerald-500/10 to-transparent blur-3xl pointer-events-none"></div>
+    <div className="min-h-screen relative overflow-hidden flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-purple-500 selection:text-white transition-colors duration-500 bg-slate-50 dark:bg-black text-slate-800 dark:text-slate-100">
+      {/* Luzes Difusas de Fundo (Ambience Orbs idênticos à Landing Page) */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div
+          className={`absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[130px] transition-all duration-700 ${
+            isDark ? 'bg-purple-600/30' : 'bg-purple-400/25'
+          }`}
+        />
+        <div
+          className={`absolute top-1/3 -right-32 w-[32rem] h-[32rem] rounded-full blur-[150px] transition-all duration-700 ${
+            isDark ? 'bg-blue-600/25' : 'bg-blue-300/25'
+          }`}
+        />
+        <div
+          className={`absolute bottom-10 left-1/4 w-80 h-80 rounded-full blur-[130px] transition-all duration-700 ${
+            isDark ? 'bg-emerald-500/20' : 'bg-emerald-300/20'
+          }`}
+        />
+      </div>
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
-        <div className="flex justify-between items-center mb-6 px-2">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10 px-4">
+        {/* Top bar de navegação interna */}
+        <div className="flex justify-between items-center mb-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar ao Início</span>
           </Link>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/20 px-2.5 py-1 rounded-full">
-            ZapFlow SaaS
-          </span>
+
+          <button
+            onClick={toggleTheme}
+            title={`Mudar para modo ${isDark ? 'claro' : 'escuro'}`}
+            className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-all border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl"
+          >
+            {isDark ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+          </button>
         </div>
 
-        <div className="flex justify-center items-center gap-3 mb-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center text-white text-2xl font-bold shadow-lg shadow-emerald-500/30">
-            ⚡
+        {/* Header Central com Logo 3D Glow */}
+        <div className="text-center space-y-3">
+          <div className="inline-flex items-center justify-center">
+            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center text-white text-3xl font-black shadow-[0_0_35px_rgba(168,85,247,0.5)]">
+              ⚡
+            </div>
           </div>
-          <span className="text-3xl font-black tracking-tight text-white">ZapFlow</span>
+          <div>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+              ZapFlow
+            </h1>
+            <p className="text-xs font-bold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-emerald-400 mt-0.5">
+              Enterprise Communication SaaS
+            </p>
+          </div>
         </div>
-        <h2 className="text-center text-sm font-medium text-slate-400">
-          Plataforma Segura de Campanhas e Automação de WhatsApp
-        </h2>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10 px-4">
-        <div className="bg-slate-800/80 backdrop-blur-xl py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-700/60">
+        {/* Cartão Glassmorphic Central */}
+        <div className="relative rounded-3xl p-7 sm:p-10 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-black/60 backdrop-blur-2xl shadow-[0_10px_50px_rgba(168,85,247,0.15)] dark:shadow-[0_0_50px_rgba(168,85,247,0.2)]">
           {error && (
-            <div className="mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-400 mt-0.5" />
+            <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-medium flex items-start gap-3 backdrop-blur-md">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-500 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -127,7 +171,8 @@ export default function LoginPage() {
             {isRegister && (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-purple-500" />
                     Seu Nome Completo
                   </label>
                   <input
@@ -136,12 +181,13 @@ export default function LoginPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ex: Lucas Silva"
-                    className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-purple-500" />
                     Nome da Empresa
                   </label>
                   <input
@@ -150,14 +196,15 @@ export default function LoginPage() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Ex: Minha Loja Oficial"
-                    className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-purple-500" />
                 E-mail Corporativo
               </label>
               <input
@@ -166,13 +213,14 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu@empresa.com"
-                className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Senha
+              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-purple-500" />
+                Senha de Acesso
               </label>
               <input
                 type="password"
@@ -180,34 +228,35 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 bg-slate-900/80 border border-slate-700 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className="w-full mt-3 py-3.5 px-4 bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white font-black text-sm uppercase tracking-wider rounded-2xl shadow-[0_0_25px_rgba(168,85,247,0.35)] flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
             >
               {loading ? (
                 'Processando...'
               ) : isRegister ? (
                 <>
-                  Criar Conta e Espaço <ArrowRight className="w-4 h-4" />
+                  Criar Espaço Enterprise <ArrowRight className="w-4 h-4" />
                 </>
               ) : (
                 <>
-                  Entrar no ZapFlow <ArrowRight className="w-4 h-4" />
+                  Acessar Plataforma <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-slate-700/60 flex flex-col gap-3">
+          {/* Opções Auxiliares e Modo Demo */}
+          <div className="mt-6 pt-6 border-t border-slate-200/80 dark:border-white/10 flex flex-col gap-3">
             <button
               type="button"
               onClick={() => setIsRegister(!isRegister)}
-              className="text-xs text-center text-slate-400 hover:text-emerald-400 font-medium transition-colors"
+              className="text-xs text-center text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 font-bold uppercase tracking-wider transition-colors"
             >
               {isRegister
                 ? 'Já tem uma conta? Clique para entrar'
@@ -218,15 +267,16 @@ export default function LoginPage() {
               type="button"
               onClick={handleDemoLogin}
               disabled={loading}
-              className="w-full py-2.5 px-4 bg-slate-700/50 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-600/50 flex items-center justify-center gap-2 transition-all"
+              className="w-full py-3 px-4 bg-white/60 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider rounded-2xl border border-slate-200/80 dark:border-white/10 flex items-center justify-center gap-2 transition-all backdrop-blur-xl shadow-sm"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <Zap className="w-4 h-4 text-amber-400" />
               Acesso Rápido de Demonstração
             </button>
           </div>
         </div>
 
-        <div className="mt-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+        {/* Badge de Segurança Criptográfica */}
+        <div className="mt-6 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-500" />
           <span>Isolamento Multi-Tenant por Criptografia & JWT</span>
         </div>

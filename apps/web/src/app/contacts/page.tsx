@@ -195,15 +195,15 @@ export default function ContactsPage() {
               setImportResult(null);
               setShowImportModal(true);
             }}
-            className="flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition-all"
+            className="flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] backdrop-blur-xl hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider shadow-sm flex items-center justify-center gap-2 transition-all hover:border-purple-500/50"
           >
-            <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <Upload className="w-4 h-4 text-purple-500" />
             <span>Importar CSV</span>
           </button>
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all"
+            className="flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
           >
             <UserPlus className="w-4 h-4" />
             <span>Novo Contato</span>
@@ -212,8 +212,8 @@ export default function ContactsPage() {
       </div>
 
       {/* Barra de Pesquisa */}
-      <div className="flex items-center gap-3 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 shadow-sm">
-        <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
+      <div className="flex items-center gap-3 bg-white/70 dark:bg-black/40 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 rounded-2xl px-4 py-3 shadow-[0_10px_30px_rgba(168,85,247,0.04)]">
+        <Search className="w-4 h-4 text-purple-500 flex-shrink-0" />
         <input
           type="text"
           value={search}
@@ -224,7 +224,7 @@ export default function ContactsPage() {
       </div>
 
       {/* Exibição em Cards para Mobile (< md) e Tabela para Desktop (>= md) */}
-      <div className="bg-white dark:bg-slate-900/80 backdrop-blur-md border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm dark:shadow-2xl overflow-hidden">
+      <div className="bg-white/70 dark:bg-black/40 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 rounded-3xl shadow-[0_10px_40px_rgba(168,85,247,0.06)] dark:shadow-[0_0_40px_rgba(168,85,247,0.12)] overflow-hidden">
         {loading ? (
           <div className="p-12 text-center text-slate-400 font-medium">Carregando contatos...</div>
         ) : contacts.length === 0 ? (
@@ -423,11 +423,11 @@ export default function ContactsPage() {
 
       {/* Modal de Criação de Contato (Responsivo) */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white/95 dark:bg-black/85 backdrop-blur-2xl rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-[0_0_60px_rgba(168,85,247,0.25)] border border-slate-200 dark:border-white/15 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-emerald-500" />
+                <UserPlus className="w-5 h-5 text-purple-500" />
                 Adicionar Novo Contato
               </h2>
               <button
@@ -449,7 +449,7 @@ export default function ContactsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ex: Carlos Eduardo"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
                 />
               </div>
 
@@ -463,7 +463,7 @@ export default function ContactsPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ex: 11987654321 ou +5511987654321"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 font-mono transition-all backdrop-blur-md shadow-inner"
                 />
               </div>
 
@@ -476,7 +476,7 @@ export default function ContactsPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="carlos@email.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
                 />
               </div>
 
@@ -489,7 +489,7 @@ export default function ContactsPage() {
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="VIP, Clientes Antigos, Black Friday"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
                 />
               </div>
 
@@ -504,7 +504,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {saving ? 'Salvando...' : 'Salvar Contato'}
                 </button>
@@ -516,8 +516,8 @@ export default function ContactsPage() {
 
       {/* Modal de Edição de Contato (Responsivo) */}
       {editingContact && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white/95 dark:bg-black/85 backdrop-blur-2xl rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-[0_0_60px_rgba(168,85,247,0.25)] border border-slate-200 dark:border-white/15 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Pencil className="w-5 h-5 text-emerald-500" />
@@ -609,7 +609,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={editSaving}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {editSaving ? 'Atualizando...' : 'Atualizar Contato'}
                 </button>
@@ -621,11 +621,11 @@ export default function ContactsPage() {
 
       {/* Modal de Importação CSV (Responsivo) */}
       {showImportModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-white/10 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white/95 dark:bg-black/85 backdrop-blur-2xl rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-[0_0_60px_rgba(168,85,247,0.25)] border border-slate-200 dark:border-white/15 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
               <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5 text-emerald-500" />
+                <FileSpreadsheet className="w-5 h-5 text-purple-500" />
                 Importar Contatos via CSV
               </h2>
               <button
@@ -678,7 +678,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={importing || !importFile}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold shadow-md shadow-emerald-500/20 transition-all disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {importing ? 'Importando...' : 'Iniciar Importação'}
                 </button>
