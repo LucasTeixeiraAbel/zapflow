@@ -11,6 +11,7 @@ import {
   XCircle,
   AlertTriangle,
   Trash2,
+  Pencil,
   Tag,
   Phone,
   Mail,
@@ -31,6 +32,15 @@ export default function ContactsPage() {
   const [email, setEmail] = useState('');
   const [tagsInput, setTagsInput] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // Edit states
+  const [editingContact, setEditingContact] = useState<any>(null);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editTagsInput, setEditTagsInput] = useState('');
+  const [editConsentStatus, setEditConsentStatus] = useState<'OPT_IN' | 'OPT_OUT'>('OPT_IN');
+  const [editSaving, setEditSaving] = useState(false);
 
   // Import state
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -104,6 +114,42 @@ export default function ContactsPage() {
       fetchContacts();
     } catch (err: any) {
       alert('Erro ao excluir contato: ' + (err.response?.data?.message || err.message));
+    }
+  };
+
+  const handleOpenEdit = (contact: any) => {
+    setEditingContact(contact);
+    setEditName(contact.name || '');
+    setEditPhone(contact.phone || '');
+    setEditEmail(contact.email || '');
+    setEditTagsInput((contact.tags || []).join(', '));
+    setEditConsentStatus(contact.consentStatus || 'OPT_IN');
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingContact) return;
+    setEditSaving(true);
+    try {
+      const tags = editTagsInput
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      await api.put(`/contacts/${editingContact.id}`, {
+        name: editName,
+        phone: editPhone,
+        email: editEmail || null,
+        tags,
+        consentStatus: editConsentStatus,
+      });
+
+      setEditingContact(null);
+      fetchContacts();
+    } catch (err: any) {
+      alert('Erro ao atualizar contato: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -215,13 +261,22 @@ export default function ContactsPage() {
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => handleDelete(c.id, c.name)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
-                        title="Excluir contato"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleOpenEdit(c)}
+                          className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-slate-100 rounded-lg transition-colors"
+                          title="Editar contato"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(c.id, c.name)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-slate-100 rounded-lg transition-colors"
+                          title="Excluir contato"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
 
                     {c.tags && c.tags.length > 0 && (
@@ -339,13 +394,22 @@ export default function ContactsPage() {
                           </button>
                         </td>
                         <td className="py-3.5 px-6 text-right">
-                          <button
-                            onClick={() => handleDelete(c.id, c.name)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                            title="Excluir contato"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              onClick={() => handleOpenEdit(c)}
+                              className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-slate-100 rounded-lg transition-colors"
+                              title="Editar contato"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(c.id, c.name)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                              title="Excluir contato"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -443,6 +507,111 @@ export default function ContactsPage() {
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-200 transition-all disabled:opacity-50"
                 >
                   {saving ? 'Salvando...' : 'Salvar Contato'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Edição de Contato (Responsivo) */}
+      {editingContact && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Pencil className="w-5 h-5 text-emerald-600" />
+                Editar Dados do Contato
+              </h2>
+              <button
+                onClick={() => setEditingContact(null)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4 mt-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                  Nome do Contato
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                  WhatsApp com DDD
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                  E-mail
+                </label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="exemplo@email.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                  Tags (Separadas por vírgula)
+                </label>
+                <input
+                  type="text"
+                  value={editTagsInput}
+                  onChange={(e) => setEditTagsInput(e.target.value)}
+                  placeholder="VIP, Ativo, Clientes"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
+                  Status de Consentimento (LGPD)
+                </label>
+                <select
+                  value={editConsentStatus}
+                  onChange={(e) => setEditConsentStatus(e.target.value as any)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                >
+                  <option value="OPT_IN">Opt-In (Autorizado a receber mensagens e e-mails)</option>
+                  <option value="OPT_OUT">Opt-Out (Suprimido - Não enviar nada)</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setEditingContact(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={editSaving}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-md shadow-emerald-200 transition-all disabled:opacity-50"
+                >
+                  {editSaving ? 'Atualizando...' : 'Atualizar Contato'}
                 </button>
               </div>
             </form>
