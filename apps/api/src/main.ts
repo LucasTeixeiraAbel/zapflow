@@ -14,9 +14,15 @@ async function bootstrap() {
     }),
   );
 
-  const allowedOrigins = process.env.CORS_ORIGINS
+  const defaultOrigins = [
+    'http://localhost:3001',
+    'http://127.0.0.1:3001',
+    'https://zapflow-sage-eta.vercel.app',
+  ];
+  const envOrigins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-    : ['http://localhost:3001', 'http://127.0.0.1:3001'];
+    : [];
+  const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
   app.enableCors({
     origin: (origin, callback) => {
