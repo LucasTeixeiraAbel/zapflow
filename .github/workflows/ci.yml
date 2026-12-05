@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Build @zapflow/shared
+        run: pnpm --filter @zapflow/shared build
+
+      - name: Gerar Prisma Client
+        run: pnpm --filter @zapflow/api exec prisma generate
+
+      - name: Lint Web
+        run: pnpm --filter @zapflow/web lint
+
+      - name: Testes da API
+        run: pnpm --filter @zapflow/api test
+
+      - name: Build API e Web
+        run: pnpm --filter @zapflow/api build && pnpm --filter @zapflow/web build
