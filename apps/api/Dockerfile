@@ -37,5 +37,5 @@ COPY --from=builder /app /app
 
 WORKDIR /app/apps/api
 
-# Atualiza schema no banco de forma segura (sem apagar dados) e inicia a API NestJS
-CMD ["sh", "-c", "pnpm exec prisma db push --skip-generate && node dist/main.js"]
+# Inicia a API NestJS imediatamente para abrir a porta do Render sem timeout
+CMD ["node", "dist/main.js"]
