@@ -18,6 +18,7 @@ model Tenant {
   campaigns           Campaign[]
   whatsappConnections WhatsAppConnection[]
   emailConnections    EmailConnection[]
+  subscription        Subscription?
 }
 
 model User {
@@ -178,4 +179,22 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([tenantId, createdAt])
+}
+
+model Subscription {
+  id                     String    @id @default(uuid())
+  tenantId               String    @unique
+  planId                 String    @default("TRIAL") // TRIAL, STARTER, PRO
+  status                 String    @default("TRIAL") // TRIAL, ACTIVE, PAST_DUE, CANCELLED
+  gateway                String    @default("NONE") // NONE, ASAAS, MERCADO_PAGO, STRIPE
+  externalCustomerId     String?
+  externalSubscriptionId String?
+  maxContacts            Int       @default(100)
+  maxMessagesPerMonth    Int       @default(300)
+  maxUsers               Int       @default(1)
+  trialEndsAt            DateTime?
+  currentPeriodEnd       DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @default(now()) @updatedAt
+  tenant                 Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }

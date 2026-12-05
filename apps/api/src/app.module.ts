@@ -12,6 +12,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { EmailModule } from './email/email.module';
 import { PrismaService } from './prisma.service';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { BillingModule } from './billing/billing.module';
 
 @Global()
 @Module({
@@ -53,6 +54,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     WhatsappModule,
     EmailModule,
     AnalyticsModule,
+    BillingModule,
   ],
   providers: [
     PrismaService,
