@@ -13,7 +13,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ContactsService, CreateContactDto } from './contacts.service';
+import { ContactsService, CreateContactDto, UpdateContactDto } from './contacts.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentTenant } from '../auth/current-user.decorator';
 
@@ -50,7 +50,7 @@ export class ContactsController {
   async update(
     @CurrentTenant() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: Partial<CreateContactDto>,
+    @Body() dto: UpdateContactDto,
   ) {
     return this.contactsService.update(tenantId, id, dto);
   }

@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import {
+  sanitizePhoneDigits,
+  createContactSchema,
+  updateContactSchema,
+} from '@zapflow/shared';
+import {
   Users,
   UserPlus,
   Upload,
@@ -31,6 +36,7 @@ export default function ContactsPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tagsInput, setTagsInput] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Edit states
@@ -40,6 +46,7 @@ export default function ContactsPage() {
   const [editEmail, setEditEmail] = useState('');
   const [editTagsInput, setEditTagsInput] = useState('');
   const [editConsentStatus, setEditConsentStatus] = useState<'OPT_IN' | 'OPT_OUT'>('OPT_IN');
+  const [editError, setEditError] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
 
   // Import state
@@ -69,29 +76,39 @@ export default function ContactsPage() {
 
   const handleCreateContact = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    const tags = tagsInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const parsed = createContactSchema.safeParse({
+      name,
+      phone,
+      email: email || undefined,
+      tags,
+      consentStatus: 'OPT_IN',
+    });
+
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message || 'Verifique os dados informados.');
+      return;
+    }
+
     setSaving(true);
     try {
-      const tags = tagsInput
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
-
-      await api.post('/contacts', {
-        name,
-        phone,
-        email: email || undefined,
-        tags,
-        consentStatus: 'OPT_IN',
-      });
+      await api.post('/contacts', parsed.data);
 
       setShowAddModal(false);
       setName('');
       setPhone('');
       setEmail('');
       setTagsInput('');
+      setFormError(null);
       fetchContacts();
     } catch (err: any) {
-      alert('Erro ao salvar contato: ' + (err.response?.data?.message || err.message));
+      setFormError(err.response?.data?.message || err.message || 'Erro ao salvar contato.');
     } finally {
       setSaving(false);
     }
@@ -120,34 +137,45 @@ export default function ContactsPage() {
   const handleOpenEdit = (contact: any) => {
     setEditingContact(contact);
     setEditName(contact.name || '');
-    setEditPhone(contact.phone || '');
+    setEditPhone(sanitizePhoneDigits(contact.phone || ''));
     setEditEmail(contact.email || '');
     setEditTagsInput((contact.tags || []).join(', '));
     setEditConsentStatus(contact.consentStatus || 'OPT_IN');
+    setEditError(null);
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingContact) return;
+    setEditError(null);
+
+    const tags = editTagsInput
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const parsed = updateContactSchema.safeParse({
+      name: editName,
+      phone: editPhone,
+      email: editEmail || null,
+      tags,
+      consentStatus: editConsentStatus,
+    });
+
+    if (!parsed.success) {
+      setEditError(parsed.error.issues[0]?.message || 'Verifique os dados informados.');
+      return;
+    }
+
     setEditSaving(true);
     try {
-      const tags = editTagsInput
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
-
-      await api.put(`/contacts/${editingContact.id}`, {
-        name: editName,
-        phone: editPhone,
-        email: editEmail || null,
-        tags,
-        consentStatus: editConsentStatus,
-      });
+      await api.put(`/contacts/${editingContact.id}`, parsed.data);
 
       setEditingContact(null);
+      setEditError(null);
       fetchContacts();
     } catch (err: any) {
-      alert('Erro ao atualizar contato: ' + (err.response?.data?.message || err.message));
+      setEditError(err.response?.data?.message || err.message || 'Erro ao atualizar contato.');
     } finally {
       setEditSaving(false);
     }
@@ -439,6 +467,11 @@ export default function ContactsPage() {
             </div>
 
             <form onSubmit={handleCreateContact} className="space-y-4 mt-4">
+              {formError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-300">
+                  {formError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Nome do Contato
@@ -455,14 +488,20 @@ export default function ContactsPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  WhatsApp com DDD
+                  WhatsApp com DDD (somente números)
                 </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={13}
                   required
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ex: 11987654321 ou +5511987654321"
+                  onChange={(e) => {
+                    setFormError(null);
+                    setPhone(sanitizePhoneDigits(e.target.value));
+                  }}
+                  placeholder="Ex: 11987654321 ou 5511987654321"
                   className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 font-mono transition-all backdrop-blur-md shadow-inner"
                 />
               </div>
@@ -532,6 +571,11 @@ export default function ContactsPage() {
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-4 mt-4">
+              {editError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-600 dark:text-rose-300">
+                  {editError}
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
                   Nome do Contato
@@ -547,13 +591,20 @@ export default function ContactsPage() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  WhatsApp com DDD
+                  WhatsApp com DDD (somente números)
                 </label>
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength={13}
                   required
                   value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
+                  onChange={(e) => {
+                    setEditError(null);
+                    setEditPhone(sanitizePhoneDigits(e.target.value));
+                  }}
+                  placeholder="Ex: 11987654321 ou 5511987654321"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                 />
               </div>
@@ -655,14 +706,22 @@ export default function ContactsPage() {
               </div>
 
               {importResult && (
-                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 space-y-1">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 space-y-2">
                   <p className="font-bold">
-                    Sucesso: {importResult.imported} contato(s) importados de {importResult.total}!
+                    {importResult.summary ||
+                      `${importResult.imported} importados de ${importResult.total}`}
                   </p>
                   {importResult.errors && importResult.errors.length > 0 && (
-                    <p className="text-rose-600 dark:text-rose-400">
-                      {importResult.errors.length} linha(s) ignoradas por formato inválido.
-                    </p>
+                    <ul className="space-y-1 max-h-28 overflow-y-auto text-rose-600 dark:text-rose-400">
+                      {importResult.errors.slice(0, 10).map((err: any, idx: number) => (
+                        <li key={idx}>
+                          Linha {err.row}: {err.reason}
+                        </li>
+                      ))}
+                      {importResult.errors.length > 10 && (
+                        <li>... e mais {importResult.errors.length - 10} linha(s).</li>
+                      )}
+                    </ul>
                   )}
                 </div>
               )}

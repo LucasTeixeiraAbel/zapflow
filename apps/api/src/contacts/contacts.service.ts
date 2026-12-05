@@ -1,15 +1,16 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { parse } from 'csv-parse/sync';
-import { parsePhoneNumberWithError } from 'libphonenumber-js';
+import {
+  createContactSchema,
+  updateContactSchema,
+  normalizeBrPhone,
+  type CreateContactInput,
+  type UpdateContactInput,
+} from '@zapflow/shared';
 
-export interface CreateContactDto {
-  name: string;
-  phone: string;
-  email?: string;
-  tags?: string[];
-  consentStatus?: 'OPT_IN' | 'OPT_OUT' | 'PENDING';
-}
+export type CreateContactDto = CreateContactInput;
+export type UpdateContactDto = UpdateContactInput;
 
 @Injectable()
 export class ContactsService {
@@ -40,43 +41,56 @@ export class ContactsService {
     return contact;
   }
 
-  async create(tenantId: string, dto: CreateContactDto) {
-    const phone = this.normalizePhone(dto.phone);
+  async create(tenantId: string, rawDto: unknown) {
+    const parsed = createContactSchema.safeParse(rawDto);
+    if (!parsed.success) {
+      const firstError = parsed.error.issues[0]?.message || 'Dados do contato inválidos';
+      throw new BadRequestException(firstError);
+    }
+
+    const dto = parsed.data;
 
     return this.prisma.contact.upsert({
       where: {
         tenantId_phone: {
           tenantId,
-          phone,
+          phone: dto.phone,
         },
       },
       update: {
-        name: dto.name.trim(),
-        email: dto.email?.trim() || null,
-        tags: dto.tags || [],
-        consentStatus: dto.consentStatus || 'OPT_IN',
+        name: dto.name,
+        email: dto.email ?? null,
+        tags: dto.tags ?? [],
+        consentStatus: dto.consentStatus ?? 'OPT_IN',
       },
       create: {
         tenantId,
-        name: dto.name.trim(),
-        phone,
-        email: dto.email?.trim() || null,
-        tags: dto.tags || [],
-        consentStatus: dto.consentStatus || 'OPT_IN',
+        name: dto.name,
+        phone: dto.phone,
+        email: dto.email ?? null,
+        tags: dto.tags ?? [],
+        consentStatus: dto.consentStatus ?? 'OPT_IN',
         consentSource: 'MANUAL',
       },
     });
   }
 
-  async update(tenantId: string, id: string, dto: Partial<CreateContactDto>) {
+  async update(tenantId: string, id: string, rawDto: unknown) {
     await this.findOne(tenantId, id);
 
-    const updateData: any = {};
-    if (dto.name) updateData.name = dto.name.trim();
-    if (dto.phone) updateData.phone = this.normalizePhone(dto.phone);
-    if (dto.email !== undefined) updateData.email = dto.email?.trim() || null;
-    if (dto.tags) updateData.tags = dto.tags;
-    if (dto.consentStatus) updateData.consentStatus = dto.consentStatus;
+    const parsed = updateContactSchema.safeParse(rawDto);
+    if (!parsed.success) {
+      const firstError = parsed.error.issues[0]?.message || 'Dados de atualização inválidos';
+      throw new BadRequestException(firstError);
+    }
+
+    const dto = parsed.data;
+    const updateData: Record<string, unknown> = {};
+    if (dto.name !== undefined) updateData.name = dto.name;
+    if (dto.phone !== undefined) updateData.phone = dto.phone;
+    if (dto.email !== undefined) updateData.email = dto.email;
+    if (dto.tags !== undefined) updateData.tags = dto.tags;
+    if (dto.consentStatus !== undefined) updateData.consentStatus = dto.consentStatus;
 
     return this.prisma.contact.update({
       where: { id },
@@ -92,46 +106,73 @@ export class ContactsService {
   }
 
   async toggleConsent(tenantId: string, id: string, consentStatus: 'OPT_IN' | 'OPT_OUT') {
-    const contact = await this.findOne(tenantId, id);
+    await this.findOne(tenantId, id);
     return this.prisma.contact.update({
       where: { id },
       data: {
         consentStatus,
-        suppressionReason: consentStatus === 'OPT_OUT' ? 'Solicitado pelo usuário / descadastramento' : null,
+        suppressionReason:
+          consentStatus === 'OPT_OUT' ? 'Solicitado pelo usuário / descadastramento' : null,
       },
     });
   }
 
   async importCsv(tenantId: string, fileBuffer: Buffer) {
-    let records: any[] = [];
+    let records: Record<string, string>[] = [];
     try {
       records = parse(fileBuffer, {
         columns: true,
         skip_empty_lines: true,
         trim: true,
       });
-    } catch (e: any) {
-      throw new BadRequestException('Erro ao processar arquivo CSV: ' + e.message);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : 'formato inválido';
+      throw new BadRequestException('Erro ao processar arquivo CSV: ' + msg);
     }
 
+    const seenPhones = new Set<string>();
     const results = {
       total: records.length,
       imported: 0,
-      errors: [] as { row: number; reason: string }[],
+      invalidCount: 0,
+      duplicateCount: 0,
+      summary: '',
+      errors: [] as { row: number; phone?: string; reason: string }[],
     };
 
     for (let i = 0; i < records.length; i++) {
       const record = records[i];
+      const rowNumber = i + 2; // Linha 1 é o cabeçalho do CSV
       try {
-        const rawPhone = record.phone || record.telefone || record.celular || record.whatsapp;
-        const name = record.name || record.nome || 'Contato ' + (i + 1);
+        const rawPhone =
+          record.phone || record.telefone || record.celular || record.whatsapp || '';
+        const name = (record.name || record.nome || `Contato ${i + 1}`).trim();
+
         if (!rawPhone) {
-          throw new Error('Coluna de telefone não encontrada');
+          throw new Error('Telefone ausente');
         }
 
-        const phone = this.normalizePhone(rawPhone);
+        const phone = normalizeBrPhone(rawPhone);
+        if (!phone) {
+          throw new Error(`Telefone inválido: "${rawPhone}"`);
+        }
+
+        if (seenPhones.has(phone)) {
+          results.duplicateCount++;
+          results.errors.push({
+            row: rowNumber,
+            phone: rawPhone,
+            reason: 'Telefone duplicado neste CSV após normalização',
+          });
+          continue;
+        }
+        seenPhones.add(phone);
+
         const tags = record.tags
-          ? record.tags.split(';').map((t: string) => t.trim()).filter(Boolean)
+          ? record.tags
+              .split(';')
+              .map((t: string) => t.trim())
+              .filter(Boolean)
           : [];
 
         await this.prisma.contact.upsert({
@@ -142,12 +183,12 @@ export class ContactsService {
             },
           },
           update: {
-            name: name.trim(),
+            name,
             tags,
           },
           create: {
             tenantId,
-            name: name.trim(),
+            name,
             phone,
             email: record.email ? record.email.trim() : null,
             tags,
@@ -156,33 +197,23 @@ export class ContactsService {
           },
         });
         results.imported++;
-      } catch (err: any) {
+      } catch (err: unknown) {
+        results.invalidCount++;
         results.errors.push({
-          row: i + 1,
-          reason: err.message,
+          row: rowNumber,
+          phone: record.phone || record.telefone || record.celular || record.whatsapp,
+          reason: err instanceof Error ? err.message : 'Erro desconhecido',
         });
       }
     }
 
-    return results;
-  }
+    const invalidRows = results.errors.map((e) => e.row);
+    const totalRejected = results.errors.length;
+    results.summary =
+      totalRejected > 0
+        ? `${results.imported} importados, ${totalRejected} inválidos/duplicados (linhas ${invalidRows.join(', ')})`
+        : `${results.imported} importados, 0 inválidos`;
 
-  private normalizePhone(phone: string): string {
-    if (!phone) throw new BadRequestException('Telefone é obrigatório');
-    try {
-      const cleaned = phone.replace(/[^\d+]/g, '');
-      const phoneNumber = parsePhoneNumberWithError(cleaned, 'BR');
-      return phoneNumber.format('E.164');
-    } catch {
-      // Se falhar a lib, verifica se pelo menos tem 10 dígitos numéricos e adiciona +55
-      const digitsOnly = phone.replace(/\D/g, '');
-      if (digitsOnly.length >= 10 && digitsOnly.length <= 13) {
-        if (digitsOnly.startsWith('55')) {
-          return `+${digitsOnly}`;
-        }
-        return `+55${digitsOnly}`;
-      }
-      throw new BadRequestException(`Formato de telefone inválido: "${phone}"`);
-    }
+    return results;
   }
 }

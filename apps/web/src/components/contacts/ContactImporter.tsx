@@ -12,10 +12,10 @@ export function ContactImporter({ onImportSuccess }: { onImportSuccess: () => vo
     const formData = new FormData();
     formData.append('file', file);
     try {
-      await api.post('/contacts/import', formData, {
+      const res = await api.post('/contacts/import', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      alert('Importado com sucesso!');
+      alert(res.data?.summary || 'Importado com sucesso!');
       onImportSuccess();
     } catch (e) {
       alert('Erro ao importar');

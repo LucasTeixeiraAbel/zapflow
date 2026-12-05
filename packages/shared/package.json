@@ -1,8 +1,15 @@
 {
   "name": "@zapflow/shared",
   "version": "0.1.0",
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.17",
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "typescript": "^5.0.0"
   }
