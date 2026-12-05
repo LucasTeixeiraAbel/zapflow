@@ -16,6 +16,7 @@ export interface SendMessageJobData {
   templateName: string;
   channel?: 'WHATSAPP' | 'EMAIL';
   emailSubject?: string;
+  messageBody?: string;
 }
 
 @Processor('messages', { concurrency: 5 })
@@ -42,60 +43,75 @@ export class CampaignsProcessor extends WorkerHost {
       templateName,
       channel = 'WHATSAPP',
       emailSubject,
+      messageBody,
     } = job.data;
 
-    this.logger.log(`[Queue] Processando disparo (${channel}): Destinatário ${recipientId} (${phone || email})`);
+    // 1. Verifica estado atual da campanha e idempotência do destinatário
+    const [campaign, recipient, contact] = await Promise.all([
+      this.prisma.campaign.findUnique({ where: { id: campaignId } }),
+      this.prisma.campaignRecipient.findUnique({ where: { id: recipientId } }),
+      this.prisma.contact.findUnique({ where: { id: contactId } }),
+    ]);
 
-    // 1. Revalidação atômica de consentimento e supressão antes do envio
-    const contact = await this.prisma.contact.findUnique({
-      where: { id: contactId },
-    });
+    if (!campaign || campaign.status === 'CANCELLED' || campaign.status === 'PAUSED') {
+      return { skipped: true, reason: campaign?.status || 'NOT_FOUND' };
+    }
 
-    if (!contact || contact.consentStatus === 'OPT_OUT') {
-      this.logger.warn(`Envio cancelado para ${phone || email}: Contato revogou consentimento.`);
+    if (recipient && ['SENT', 'DELIVERED', 'READ'].includes(recipient.status)) {
+      return { skipped: true, reason: 'ALREADY_SENT' };
+    }
+
+    // 2. Revalidação de opt-out antes do disparo
+    if (!contact || contact.consentStatus !== 'OPT_IN') {
       await this.prisma.campaignRecipient.update({
         where: { id: recipientId },
         data: {
           status: 'FAILED',
-          errorReason: 'Cancelado: contato está na lista de supressão (Opt-Out)',
+          errorReason: 'Cancelado: contato não possui opt-in ativo',
         },
       });
       await this.prisma.campaign.update({
         where: { id: campaignId },
         data: { failedCount: { increment: 1 } },
       });
+      await this.checkCampaignCompletion(campaignId);
       return { cancelled: true, reason: 'OPT_OUT' };
     }
 
-    // 2. Disparo conforme o Canal (WHATSAPP ou EMAIL)
     try {
-      let sendResult: { success: boolean; messageId: string; error?: string };
+      let sendResult: { success: boolean; messageId: string; error?: string; retryable?: boolean };
+      let isSimulated = false;
 
       if (channel === 'EMAIL') {
-        if (!email && !contact.email) {
+        const emailConn = await this.emailService.getConnection(tenantId);
+        isSimulated = emailConn.provider === 'SIMULATED';
+
+        const targetEmail = email || contact.email;
+        if (!targetEmail) {
           throw new Error('Contato não possui e-mail cadastrado');
         }
-        const targetEmail = email || contact.email!;
+
+        const safeBody =
+          messageBody ||
+          'Temos uma novidade preparada para você. Responda este e-mail se quiser saber mais.';
+
         sendResult = await this.emailService.sendEmail(tenantId, {
           toEmail: targetEmail,
           recipientName: contactName,
-          subject: emailSubject || 'Comunicado Especial ZapFlow',
+          subject: emailSubject || 'Aviso importante',
+          contactId,
           htmlContent: `
-            <div style="font-family: Arial, sans-serif; padding: 24px; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; rounded: 16px;">
-              <h2 style="color: #059669; margin-top: 0;">⚡ ${emailSubject || 'Oferta Especial'}</h2>
+            <div style="font-family: Arial, sans-serif; padding: 24px; color: #1e293b; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #059669; margin-top: 0;">${emailSubject || 'Comunicado'}</h2>
               <p>Olá, <strong>${contactName}</strong>!</p>
-              <p>Temos uma condição exclusiva preparada especialmente para você hoje.</p>
-              <div style="background-color: #f8fafc; border-left: 4px solid #059669; padding: 16px; margin: 20px 0; border-radius: 8px;">
-                <p style="margin: 0; font-size: 15px;">Aproveite enquanto durar o estoque ou responda a este e-mail para falar com nosso time.</p>
-              </div>
-              <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-              <p style="font-size: 11px; color: #94a3b8; text-align: center;">
-                Você recebeu esta comunicação porque optou por receber atualizações. Para revogar seu consentimento, responda SAIR.
-              </p>
+              <p>${safeBody}</p>
             </div>
           `,
         });
       } else {
+        const waConn = await this.whatsappService.getConnection(tenantId);
+        isSimulated = waConn.provider === 'SIMULATED';
+
         sendResult = await this.whatsappService.sendMessage(tenantId, {
           recipientPhone: phone,
           contactName,
@@ -115,37 +131,30 @@ export class CampaignsProcessor extends WorkerHost {
 
         await this.prisma.campaign.update({
           where: { id: campaignId },
-          data: { sentCount: { increment: 1 } },
-        });
-
-        this.scheduleSimulatedFeedback(recipientId, campaignId);
-        await this.checkCampaignCompletion(campaignId);
-
-        return { success: true, messageId: sendResult.messageId };
-      } else {
-        await this.prisma.campaignRecipient.update({
-          where: { id: recipientId },
           data: {
-            status: 'FAILED',
-            errorReason: sendResult.error || 'Falha ao enviar mensagem',
+            status: campaign.status === 'SCHEDULED' ? 'PROCESSING' : campaign.status,
+            sentCount: { increment: 1 },
           },
         });
 
-        await this.prisma.campaign.update({
-          where: { id: campaignId },
-          data: { failedCount: { increment: 1 } },
-        });
+        if (isSimulated) {
+          this.scheduleSimulatedFeedback(recipientId, campaignId);
+        }
 
         await this.checkCampaignCompletion(campaignId);
-        return { success: false, error: sendResult.error };
+        return { success: true, messageId: sendResult.messageId };
       }
-    } catch (err: any) {
-      this.logger.error(`Erro ao disparar mensagem para ${phone || email}: ${err.message}`);
+
+      // Se o erro for temporário (ex.: rate limit) e ainda houver tentativas no BullMQ, relança para retry com backoff
+      if (sendResult.retryable && job.attemptsMade + 1 < (job.opts.attempts || 1)) {
+        throw new Error(sendResult.error || 'Erro temporário no envio');
+      }
+
       await this.prisma.campaignRecipient.update({
         where: { id: recipientId },
         data: {
           status: 'FAILED',
-          errorReason: err.message,
+          errorReason: sendResult.error || 'Falha ao enviar mensagem',
         },
       });
 
@@ -155,6 +164,23 @@ export class CampaignsProcessor extends WorkerHost {
       });
 
       await this.checkCampaignCompletion(campaignId);
+      return { success: false, error: sendResult.error };
+    } catch (err: any) {
+      this.logger.error(`Erro ao disparar para ${phone || email}: ${err.message}`);
+      if (job.attemptsMade + 1 >= (job.opts.attempts || 1)) {
+        await this.prisma.campaignRecipient.update({
+          where: { id: recipientId },
+          data: {
+            status: 'FAILED',
+            errorReason: err.message,
+          },
+        });
+        await this.prisma.campaign.update({
+          where: { id: campaignId },
+          data: { failedCount: { increment: 1 } },
+        });
+        await this.checkCampaignCompletion(campaignId);
+      }
       throw err;
     }
   }
@@ -165,10 +191,7 @@ export class CampaignsProcessor extends WorkerHost {
       try {
         await this.prisma.campaignRecipient.update({
           where: { id: recipientId },
-          data: {
-            status: 'DELIVERED',
-            deliveredAt: new Date(),
-          },
+          data: { status: 'DELIVERED', deliveredAt: new Date() },
         });
         await this.prisma.campaign.update({
           where: { id: campaignId },
@@ -177,16 +200,13 @@ export class CampaignsProcessor extends WorkerHost {
       } catch {}
     }, deliveryDelay);
 
-    if (Math.random() > 0.2) {
-      const readDelay = 4000 + Math.random() * 4000;
+    if (Math.random() > 0.25) {
+      const readDelay = 4000 + Math.random() * 3500;
       setTimeout(async () => {
         try {
           await this.prisma.campaignRecipient.update({
             where: { id: recipientId },
-            data: {
-              status: 'READ',
-              readAt: new Date(),
-            },
+            data: { status: 'READ', readAt: new Date() },
           });
           await this.prisma.campaign.update({
             where: { id: campaignId },

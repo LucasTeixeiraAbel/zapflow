@@ -1,15 +1,19 @@
-import { Controller, Get, Headers, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { SegmentsService } from './segments.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentTenant } from '../auth/current-user.decorator';
 
+@UseGuards(JwtAuthGuard)
 @Controller('segments')
 export class SegmentsController {
   constructor(private readonly segmentsService: SegmentsService) {}
 
   @Get('contacts')
   async getContacts(
-    @Headers('x-tenant-id') tenantId: string,
-    @Query('type') type: 'inactive30' | 'inactive45' | 'birthday'
+    @CurrentTenant() tenantId: string,
+    @Query('type') type: 'allOptIn' | 'recent30' | 'tag' = 'allOptIn',
+    @Query('tag') tag?: string,
   ) {
-    return this.segmentsService.getSegmentedContacts(tenantId, type);
+    return this.segmentsService.getSegmentedContacts(tenantId, type, tag);
   }
 }

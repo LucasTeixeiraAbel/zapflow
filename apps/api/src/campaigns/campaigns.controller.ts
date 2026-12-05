@@ -4,6 +4,7 @@ import {
   Post,
   Param,
   Body,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { CampaignsService, CreateCampaignDto } from './campaigns.service';
@@ -39,5 +40,33 @@ export class CampaignsController {
     @Body() dto: CreateCampaignDto,
   ) {
     return this.campaignsService.create(tenantId, dto);
+  }
+
+  @Post(':id/pause')
+  async pause(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.campaignsService.pause(tenantId, id);
+  }
+
+  @Post(':id/cancel')
+  async cancel(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.campaignsService.cancel(tenantId, id);
+  }
+
+  @Get(':id/export')
+  async exportCsv(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+    @Res() res: { setHeader: (k: string, v: string) => void; send: (body: string) => void },
+  ) {
+    const csv = await this.campaignsService.exportCsv(tenantId, id);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="campanha-${id}.csv"`);
+    res.send(csv);
   }
 }

@@ -50,7 +50,7 @@ export class ContactsService {
 
     const dto = parsed.data;
 
-    return this.prisma.contact.upsert({
+    const contact = await this.prisma.contact.upsert({
       where: {
         tenantId_phone: {
           tenantId,
@@ -73,6 +73,18 @@ export class ContactsService {
         consentSource: 'MANUAL',
       },
     });
+
+    await this.prisma.consentLog?.create?.({
+      data: {
+        tenantId,
+        contactId: contact.id,
+        status: contact.consentStatus,
+        source: 'MANUAL',
+        consentText: 'Cadastro ou atualização manual no painel',
+      },
+    });
+
+    return contact;
   }
 
   async update(tenantId: string, id: string, rawDto: unknown) {
@@ -100,14 +112,40 @@ export class ContactsService {
 
   async delete(tenantId: string, id: string) {
     await this.findOne(tenantId, id);
-    return this.prisma.contact.delete({
+    const deleted = await this.prisma.contact.delete({
       where: { id },
     });
+    await this.prisma.auditLog?.create?.({
+      data: {
+        tenantId,
+        action: 'CONTACT_DELETED',
+        targetType: 'Contact',
+        targetId: id,
+      },
+    });
+    return deleted;
+  }
+
+  async exportContactData(tenantId: string, id: string) {
+    const contact = await this.findOne(tenantId, id);
+    const consentLogs = await this.prisma.consentLog.findMany({
+      where: { tenantId, contactId: id },
+      orderBy: { createdAt: 'desc' },
+    });
+    await this.prisma.auditLog?.create?.({
+      data: {
+        tenantId,
+        action: 'CONTACT_DATA_EXPORTED',
+        targetType: 'Contact',
+        targetId: id,
+      },
+    });
+    return { contact, consentLogs, exportedAt: new Date().toISOString() };
   }
 
   async toggleConsent(tenantId: string, id: string, consentStatus: 'OPT_IN' | 'OPT_OUT') {
     await this.findOne(tenantId, id);
-    return this.prisma.contact.update({
+    const updated = await this.prisma.contact.update({
       where: { id },
       data: {
         consentStatus,
@@ -115,6 +153,16 @@ export class ContactsService {
           consentStatus === 'OPT_OUT' ? 'Solicitado pelo usuário / descadastramento' : null,
       },
     });
+    await this.prisma.consentLog?.create?.({
+      data: {
+        tenantId,
+        contactId: id,
+        status: consentStatus,
+        source: 'MANUAL',
+        consentText: 'Alteração de status de consentimento no painel',
+      },
+    });
+    return updated;
   }
 
   async importCsv(tenantId: string, fileBuffer: Buffer) {

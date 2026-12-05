@@ -3,25 +3,37 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true, // Necessário para validar assinatura X-Hub-Signature-256 dos webhooks da Meta
+  });
 
-  // Proteção de Cabeçalhos HTTP com Helmet (XSS, Clickjacking, MIME sniffing, HSTS)
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: false, // Permite flexibilidade de assets em SaaS
+      contentSecurityPolicy: false,
     }),
   );
 
-  // CORS robusto para produção permitindo qualquer origem Vercel
+  const allowedOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : ['http://localhost:3001', 'http://127.0.0.1:3001'];
+
   app.enableCors({
-    origin: true,
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      if (origin.endsWith('.vercel.app') && process.env.ALLOW_VERCEL_PREVIEWS === 'true') {
+        return callback(null, true);
+      }
+      return callback(new Error('Origem não permitida pelo CORS'), false);
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
 
   const port = process.env.PORT || 3000;
-  // Ouvir em '0.0.0.0' é fundamental em containers Docker no Render
   await app.listen(port, '0.0.0.0');
   console.log(`ZapFlow API ouvindo com sucesso na porta ${port}`);
 }

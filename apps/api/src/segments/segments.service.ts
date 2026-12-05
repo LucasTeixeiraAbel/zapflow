@@ -3,18 +3,26 @@ import { PrismaService } from '../prisma.service';
 
 @Injectable()
 export class SegmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async getSegmentedContacts(tenantId: string, filter: 'inactive30' | 'inactive45' | 'birthday') {
-    const where: any = { tenantId, consentStatus: 'GRANTED' };
+  async getSegmentedContacts(
+    tenantId: string,
+    filter: 'allOptIn' | 'recent30' | 'tag',
+    tag?: string,
+  ) {
+    const where: any = { tenantId, consentStatus: 'OPT_IN' };
 
-    if (filter === 'inactive30') {
+    if (filter === 'recent30') {
       const date = new Date();
       date.setDate(date.getDate() - 30);
-      where.lastVisitAt = { lt: date };
+      where.createdAt = { gte: date };
+    } else if (filter === 'tag' && tag) {
+      where.tags = { has: tag.trim() };
     }
-    // Implementar lógica de outros filtros conforme necessário
 
-    return this.prisma.contact.findMany({ where });
+    return this.prisma.contact.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+    });
   }
 }

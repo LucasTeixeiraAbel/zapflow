@@ -9,6 +9,8 @@ export interface CreateCampaignDto {
   templateName?: string;
   channel?: 'WHATSAPP' | 'EMAIL';
   emailSubject?: string;
+  messageBody?: string;
+  scheduledAt?: string;
   contactIds?: string[];
   filterTags?: string[];
 }
@@ -37,7 +39,7 @@ export class CampaignsService {
       where: { id, tenantId },
       include: {
         recipients: {
-          take: 100,
+          take: 200,
           orderBy: { createdAt: 'asc' },
           include: {
             contact: {
@@ -54,20 +56,30 @@ export class CampaignsService {
 
   async create(tenantId: string, dto: CreateCampaignDto) {
     const channel = dto.channel || 'WHATSAPP';
-    const templateName = dto.templateName || (channel === 'EMAIL' ? 'email_promocional' : 'ola_boas_vindas');
+    const templateName =
+      dto.templateName || (channel === 'EMAIL' ? 'email_promocional' : 'ola_boas_vindas');
 
-    if (!dto.name) {
+    if (!dto.name || !dto.name.trim()) {
       throw new BadRequestException('Nome da campanha é obrigatório');
     }
 
-    if (channel === 'EMAIL' && !dto.emailSubject) {
+    if (channel === 'EMAIL' && !dto.emailSubject?.trim()) {
       throw new BadRequestException('Assunto do e-mail é obrigatório para campanhas de e-mail');
     }
 
-    // 1. Busca os contatos elegíveis (excluindo contatos com OPT_OUT)
+    let delayMs = 0;
+    let scheduledDate: Date | null = null;
+    if (dto.scheduledAt) {
+      scheduledDate = new Date(dto.scheduledAt);
+      if (Number.isNaN(scheduledDate.getTime())) {
+        throw new BadRequestException('Data de agendamento inválida');
+      }
+      delayMs = Math.max(0, scheduledDate.getTime() - Date.now());
+    }
+
     const contactsWhere: any = {
       tenantId,
-      consentStatus: { not: 'OPT_OUT' }, // Garantia de conformidade LGPD
+      consentStatus: 'OPT_IN',
     };
 
     if (channel === 'EMAIL') {
@@ -87,25 +99,25 @@ export class CampaignsService {
     if (eligibleContacts.length === 0) {
       throw new BadRequestException(
         channel === 'EMAIL'
-          ? 'Nenhum contato com e-mail válido e consentimento ativo foi encontrado.'
-          : 'Nenhum contato elegível encontrado para esta campanha (verifique consentimento e filtros).',
+          ? 'Nenhum contato com e-mail válido e opt-in ativo foi encontrado.'
+          : 'Nenhum contato com opt-in ativo encontrado para esta campanha.',
       );
     }
 
-    // 2. Cria a campanha com status PROCESSING
     const campaign = await this.prisma.campaign.create({
       data: {
         tenantId,
         name: dto.name.trim(),
         channel,
-        emailSubject: dto.emailSubject || null,
+        emailSubject: dto.emailSubject?.trim() || null,
+        messageBody: dto.messageBody?.trim() || null,
         templateName,
-        status: 'PROCESSING',
+        status: delayMs > 0 ? 'SCHEDULED' : 'PROCESSING',
+        scheduledAt: scheduledDate,
         totalCount: eligibleContacts.length,
       },
     });
 
-    // 3. Cria os CampaignRecipients em lote
     await this.prisma.campaignRecipient.createMany({
       data: eligibleContacts.map((c) => ({
         campaignId: campaign.id,
@@ -117,14 +129,13 @@ export class CampaignsService {
       })),
     });
 
-    // 4. Busca os recipients criados com seus IDs para enfileirar no BullMQ
     const recipients = await this.prisma.campaignRecipient.findMany({
       where: { campaignId: campaign.id },
       select: { id: true, contactId: true, phone: true, email: true, contactName: true },
     });
 
-    // 5. Enfileiramento em lote atômico (addBulk) evitando timeouts
-    const jobs = recipients.map((r) => ({
+    // Cadência controlada por tenant para evitar rajadas na API da Meta
+    const jobs = recipients.map((r, index) => ({
       name: 'send-message',
       data: {
         campaignId: campaign.id,
@@ -137,10 +148,13 @@ export class CampaignsService {
         templateName,
         channel,
         emailSubject: dto.emailSubject,
+        messageBody: dto.messageBody,
       } as SendMessageJobData,
       opts: {
+        jobId: `recipient_${r.id}`,
+        delay: delayMs + index * 250,
         attempts: 3,
-        backoff: { type: 'exponential', delay: 1000 },
+        backoff: { type: 'exponential', delay: 2000 },
         removeOnComplete: true,
       },
     }));
@@ -151,6 +165,53 @@ export class CampaignsService {
       ...campaign,
       recipientsQueued: jobs.length,
     };
+  }
+
+  async pause(tenantId: string, id: string) {
+    const campaign = await this.findOne(tenantId, id);
+    if (campaign.status === 'COMPLETED' || campaign.status === 'CANCELLED') {
+      throw new BadRequestException('Esta campanha já foi finalizada ou cancelada.');
+    }
+
+    return this.prisma.campaign.update({
+      where: { id: campaign.id },
+      data: { status: 'PAUSED' },
+    });
+  }
+
+  async cancel(tenantId: string, id: string) {
+    const campaign = await this.findOne(tenantId, id);
+    if (campaign.status === 'COMPLETED') {
+      throw new BadRequestException('Campanha já concluída não pode ser cancelada.');
+    }
+
+    await this.prisma.campaignRecipient.updateMany({
+      where: { campaignId: campaign.id, status: { in: ['PENDING', 'QUEUED'] } },
+      data: { status: 'FAILED', errorReason: 'Campanha cancelada pelo usuário' },
+    });
+
+    return this.prisma.campaign.update({
+      where: { id: campaign.id },
+      data: { status: 'CANCELLED', completedAt: new Date() },
+    });
+  }
+
+  async exportCsv(tenantId: string, id: string): Promise<string> {
+    const campaign = await this.findOne(tenantId, id);
+    const header = 'Nome,Telefone,Email,Status,EnviadoEm,EntregueEm,LidoEm,Erro';
+    const rows = campaign.recipients.map((r) =>
+      [
+        `"${(r.contactName || '').replace(/"/g, '""')}"`,
+        r.phone,
+        r.email || '',
+        r.status,
+        r.sentAt ? r.sentAt.toISOString() : '',
+        r.deliveredAt ? r.deliveredAt.toISOString() : '',
+        r.readAt ? r.readAt.toISOString() : '',
+        `"${(r.errorReason || '').replace(/"/g, '""')}"`,
+      ].join(','),
+    );
+    return [header, ...rows].join('\n');
   }
 
   async getStats(tenantId: string) {
@@ -165,25 +226,16 @@ export class CampaignsService {
       },
     });
 
-    const totalCampaigns = campaigns.length;
-    const totalMessages = campaigns.reduce((acc, c) => acc + c.totalCount, 0);
-    const sent = campaigns.reduce((acc, c) => acc + c.sentCount, 0);
-    const delivered = campaigns.reduce((acc, c) => acc + c.deliveredCount, 0);
-    const read = campaigns.reduce((acc, c) => acc + c.readCount, 0);
-    const failed = campaigns.reduce((acc, c) => acc + c.failedCount, 0);
-
-    const deliveryRate = sent > 0 ? Number(((delivered / sent) * 100).toFixed(1)) : 0;
-    const readRate = delivered > 0 ? Number(((read / delivered) * 100).toFixed(1)) : 0;
-
-    return {
-      totalCampaigns,
-      totalMessages,
-      sent,
-      delivered,
-      read,
-      failed,
-      deliveryRate,
-      readRate,
-    };
+    return campaigns.reduce(
+      (acc, c) => {
+        acc.total += c.totalCount;
+        acc.sent += c.sentCount;
+        acc.delivered += c.deliveredCount;
+        acc.read += c.readCount;
+        acc.failed += c.failedCount;
+        return acc;
+      },
+      { total: 0, sent: 0, delivered: 0, read: 0, failed: 0 },
+    );
   }
 }

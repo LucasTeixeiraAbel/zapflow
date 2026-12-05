@@ -3,8 +3,10 @@ import {
   UnauthorizedException,
   ConflictException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma.service';
 
@@ -27,7 +29,17 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
+  private validatePasswordPolicy(password: string) {
+    if (!password || password.length < 8) {
+      throw new BadRequestException('A senha deve ter no mínimo 8 caracteres.');
+    }
+    if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+      throw new BadRequestException('A senha deve conter pelo menos uma letra e um número.');
+    }
+  }
+
   async register(dto: RegisterDto) {
+    this.validatePasswordPolicy(dto.password);
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase().trim() },
     });
@@ -38,6 +50,7 @@ export class AuthService {
 
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(dto.password, salt);
+    const verificationToken = randomBytes(24).toString('hex');
 
     // Cria Tenant, Usuário, Membership e Conexão WhatsApp simulada inicial em transação
     const result = await this.prisma.$transaction(async (tx) => {
@@ -56,6 +69,7 @@ export class AuthService {
           email: dto.email.toLowerCase().trim(),
           passwordHash,
           name: dto.name.trim(),
+          verificationToken,
         },
       });
 
@@ -177,6 +191,68 @@ export class AuthService {
       user,
       tenant,
     };
+  }
+
+  async verifyEmail(token: string) {
+    if (!token) throw new BadRequestException('Token inválido');
+    const user = await this.prisma.user.findFirst({ where: { verificationToken: token } });
+    if (!user) throw new BadRequestException('Token de verificação inválido ou já utilizado');
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerified: true, verificationToken: null },
+    });
+    return { verified: true };
+  }
+
+  async requestPasswordReset(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: email.toLowerCase().trim() },
+    });
+
+    if (!user) {
+      return { message: 'Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.' };
+    }
+
+    const resetToken = randomBytes(24).toString('hex');
+    const resetTokenExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { resetToken, resetTokenExpiresAt },
+    });
+
+    return {
+      message: 'Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.',
+      ...(process.env.NODE_ENV !== 'production' ? { devResetToken: resetToken } : {}),
+    };
+  }
+
+  async resetPassword(token: string, newPassword: string) {
+    this.validatePasswordPolicy(newPassword);
+    const user = await this.prisma.user.findFirst({
+      where: {
+        resetToken: token,
+        resetTokenExpiresAt: { gt: new Date() },
+      },
+    });
+    if (!user) {
+      throw new BadRequestException('Token de recuperação inválido ou expirado');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        resetToken: null,
+        resetTokenExpiresAt: null,
+      },
+    });
+
+    return { success: true, message: 'Senha redefinida com sucesso.' };
   }
 
   private generateToken(userId: string, email: string, tenantId: string, role: string): string {

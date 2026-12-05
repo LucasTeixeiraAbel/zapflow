@@ -38,6 +38,14 @@ export class ContactsController {
     return this.contactsService.findOne(tenantId, id);
   }
 
+  @Get(':id/export')
+  async exportData(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return this.contactsService.exportContactData(tenantId, id);
+  }
+
   @Post()
   async create(
     @CurrentTenant() tenantId: string,

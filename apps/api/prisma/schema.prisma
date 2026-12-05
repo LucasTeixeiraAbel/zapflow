@@ -21,13 +21,17 @@ model Tenant {
 }
 
 model User {
-  id           String       @id @default(uuid())
-  email        String       @unique
-  passwordHash String
-  name         String
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @default(now()) @updatedAt
-  memberships  Membership[]
+  id                  String       @id @default(uuid())
+  email               String       @unique
+  passwordHash        String
+  name                String
+  emailVerified       Boolean      @default(false)
+  verificationToken   String?
+  resetToken          String?
+  resetTokenExpiresAt DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @default(now()) @updatedAt
+  memberships         Membership[]
 }
 
 model Membership {
@@ -79,7 +83,7 @@ model Contact {
   id                String              @id @default(uuid())
   tenantId          String
   name              String
-  phone             String // E.164 (+5511999999999)
+  phone             String // E.164 sem "+" (ex: 5511999999999)
   email             String?
   tags              String[]            @default([])
   consentStatus     String              @default("OPT_IN") // OPT_IN, OPT_OUT, PENDING
@@ -149,4 +153,29 @@ model WebhookLog {
   payload   String
   processed Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+model ConsentLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  contactId   String
+  status      String // OPT_IN, OPT_OUT
+  source      String // MANUAL, CSV_IMPORT, WHATSAPP_INBOUND, EMAIL_UNSUBSCRIBE
+  consentText String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, contactId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }

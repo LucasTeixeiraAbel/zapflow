@@ -1,11 +1,14 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { createHmac } from 'crypto';
 import { PrismaService } from '../prisma.service';
+import { decryptSecret, encryptSecret } from '../common/crypto.util';
 
 export interface SendEmailPayload {
   toEmail: string;
   recipientName: string;
   subject: string;
   htmlContent: string;
+  contactId?: string;
 }
 
 export interface EmailSendResult {
@@ -20,6 +23,20 @@ export class EmailService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  private sanitizeConnection(connection: any) {
+    return {
+      id: connection.id,
+      tenantId: connection.tenantId,
+      provider: connection.provider,
+      senderEmail: connection.senderEmail,
+      senderName: connection.senderName,
+      status: connection.status,
+      hasApiKey: Boolean(connection.apiKeyEncrypted),
+      createdAt: connection.createdAt,
+      updatedAt: connection.updatedAt,
+    };
+  }
+
   async getConnection(tenantId: string) {
     let connection = await this.prisma.emailConnection.findFirst({
       where: { tenantId },
@@ -31,13 +48,13 @@ export class EmailService {
           tenantId,
           provider: 'SIMULATED',
           status: 'CONNECTED',
-          senderEmail: 'promocoes@zapflow.io',
+          senderEmail: 'contato@zapflow.io',
           senderName: 'ZapFlow Campanhas',
         },
       });
     }
 
-    return connection;
+    return this.sanitizeConnection(connection);
   }
 
   async updateConnection(
@@ -50,33 +67,49 @@ export class EmailService {
     },
   ) {
     const current = await this.getConnection(tenantId);
+    const encryptedKey =
+      dto.apiKey && dto.apiKey.trim().length > 0
+        ? encryptSecret(dto.apiKey.trim())
+        : undefined;
 
-    return this.prisma.emailConnection.update({
+    const updated = await this.prisma.emailConnection.update({
       where: { id: current.id },
       data: {
         provider: dto.provider,
-        senderEmail: dto.senderEmail || current.senderEmail,
-        senderName: dto.senderName || current.senderName,
-        apiKeyEncrypted: dto.apiKey !== undefined ? dto.apiKey : current.apiKeyEncrypted,
+        senderEmail: dto.senderEmail?.trim() || current.senderEmail,
+        senderName: dto.senderName?.trim() || current.senderName,
+        ...(encryptedKey !== undefined ? { apiKeyEncrypted: encryptedKey } : {}),
         status: 'CONNECTED',
       },
     });
+
+    return this.sanitizeConnection(updated);
+  }
+
+  buildUnsubscribeUrl(contactId: string): string {
+    const apiBase = process.env.API_PUBLIC_URL || 'http://localhost:3000';
+    const secret = process.env.JWT_SECRET || 'zapflow-dev-fallback-key-change-in-prod';
+    const sig = createHmac('sha256', secret).update(contactId).digest('hex');
+    return `${apiBase}/webhooks/unsubscribe?contactId=${encodeURIComponent(contactId)}&sig=${sig}`;
   }
 
   async sendEmail(tenantId: string, payload: SendEmailPayload): Promise<EmailSendResult> {
-    const connection = await this.getConnection(tenantId);
+    const connection = await this.prisma.emailConnection.findFirst({
+      where: { tenantId },
+    });
 
-    if (connection.provider === 'SIMULATED') {
+    if (!connection || connection.provider === 'SIMULATED') {
       return this.sendSimulated(payload);
-    } else {
-      return this.sendBrevo(connection, payload);
     }
+    return this.sendBrevo(connection, payload);
   }
 
   private async sendSimulated(payload: SendEmailPayload): Promise<EmailSendResult> {
-    await new Promise((r) => setTimeout(r, 60));
+    await new Promise((r) => setTimeout(r, 40));
     const messageId = `email_sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
-    this.logger.log(`[SIMULATED EMAIL] Enviado para ${payload.toEmail} (${payload.recipientName}) - Assunto: "${payload.subject}"`);
+    this.logger.log(
+      `[SIMULATED EMAIL] Enviado para ${payload.toEmail} (${payload.recipientName}) - Assunto: "${payload.subject}"`,
+    );
     return {
       success: true,
       messageId,
@@ -84,13 +117,18 @@ export class EmailService {
   }
 
   private async sendBrevo(connection: any, payload: SendEmailPayload): Promise<EmailSendResult> {
-    const apiKey = connection.apiKeyEncrypted;
+    const apiKey = decryptSecret(connection.apiKeyEncrypted);
     if (!apiKey) {
       throw new BadRequestException('Chave de API do Brevo não configurada');
     }
 
-    const senderEmail = connection.senderEmail || 'promocoes@zapflow.io';
+    const senderEmail = connection.senderEmail || 'contato@zapflow.io';
     const senderName = connection.senderName || 'ZapFlow';
+    const unsubscribeUrl = payload.contactId ? this.buildUnsubscribeUrl(payload.contactId) : null;
+
+    const footerHtml = unsubscribeUrl
+      ? `<p style="font-size:12px;color:#64748b;margin-top:24px;text-align:center;">Se não quiser mais receber nossos avisos, <a href="${unsubscribeUrl}" style="color:#059669;">clique aqui para sair da lista</a>.</p>`
+      : '';
 
     try {
       this.logger.log(`[BREVO EMAIL] Enviando para ${payload.toEmail} via Brevo API v3`);
@@ -102,18 +140,18 @@ export class EmailService {
           'api-key': apiKey,
         },
         body: JSON.stringify({
-          sender: {
-            name: senderName,
-            email: senderEmail,
-          },
-          to: [
-            {
-              email: payload.toEmail,
-              name: payload.recipientName,
-            },
-          ],
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: payload.toEmail, name: payload.recipientName }],
           subject: payload.subject,
-          htmlContent: payload.htmlContent,
+          htmlContent: `${payload.htmlContent}${footerHtml}`,
+          ...(unsubscribeUrl
+            ? {
+                headers: {
+                  'List-Unsubscribe': `<${unsubscribeUrl}>`,
+                  'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                },
+              }
+            : {}),
         }),
       });
 
