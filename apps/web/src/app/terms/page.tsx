@@ -2,95 +2,97 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Shield, FileText, CheckCircle2, Lock, Scale } from 'lucide-react';
+import { ArrowLeft, Scale, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 font-sans py-10 px-4 sm:px-6 lg:px-8 transition-colors">
-      <div className="max-w-4xl mx-auto bg-white dark:bg-slate-900/80 backdrop-blur-md rounded-3xl p-6 sm:p-12 shadow-sm dark:shadow-2xl border border-slate-200 dark:border-white/10">
-        <div className="flex items-center justify-between pb-6 border-b border-slate-100 dark:border-slate-800">
+    <div className="min-h-screen bg-[#0B0F14] text-[#E8EDF2] font-sans py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto bg-[#121923] rounded-2xl p-6 sm:p-10 border border-[#1F2A37]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-6 border-b border-[#1F2A37]">
           <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+            href="/"
+            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-[#9AA7B4] hover:text-[#25D366] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Voltar ao ZapFlow</span>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.8} />
+            <span>Voltar para o início</span>
           </Link>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-100 dark:border-emerald-800">
-            Conformidade Legal
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#25D366] bg-[#25D366]/10 px-3 py-1 rounded-full border border-[#25D366]/25">
+            Informações Legais
           </span>
         </div>
 
-        <div className="mt-8 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 bg-emerald-100/60 dark:bg-emerald-950/80 rounded-2xl text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-700/50">
-              <Scale className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Termos de Uso do Serviço
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Última atualização: Novembro de 2026 • Em conformidade com o Marco Civil da Internet e CDC
-              </p>
-            </div>
+        <div className="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs sm:text-sm flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-400 mt-0.5" strokeWidth={1.8} />
+          <p>
+            <strong>Aviso importante:</strong> este documento é um modelo inicial para o período de testes e desenvolvimento e <strong>precisa ser revisado por um advogado</strong> antes da comercialização oficial.
+          </p>
+        </div>
+
+        <div className="mt-8 flex items-center gap-3">
+          <div className="p-3 bg-[#25D366]/10 rounded-xl text-[#25D366] border border-[#25D366]/20">
+            <Scale className="w-6 h-6" strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#E8EDF2]">
+              Termos de Uso
+            </h1>
+            <p className="text-xs sm:text-sm text-[#9AA7B4] mt-0.5">
+              Responsável: [NOME/CNPJ DO RESPONSÁVEL] • Contato: [E-MAIL DE CONTATO REAL]
+            </p>
           </div>
         </div>
 
-        <div className="mt-8 prose prose-slate dark:prose-invert max-w-none text-xs sm:text-sm leading-relaxed space-y-6 text-slate-600 dark:text-slate-300">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-[#9AA7B4]">
           <section className="space-y-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              1. Identificação do Fornecedor e Objeto
+            <h2 className="font-display text-lg font-bold text-[#E8EDF2] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+              1. Objeto e estágio atual do serviço
             </h2>
             <p>
-              O <strong>ZapFlow</strong> é uma plataforma SaaS multitenant de automação e orquestração de comunicações via WhatsApp e E-mail, desenvolvida para possibilitar que empresas gerenciem suas listas de transmissão, contatos e réguas de relacionamento de forma profissional e segura.
+              O ZapFlow é uma ferramenta em desenvolvimento para organização de contatos e envio de campanhas por WhatsApp e e-mail para pequenos negócios. Enquanto estiver em fase de testes/modo simulado, os disparos podem operar em ambiente simulado sem envio real de mensagens, salvo quando o usuário configurar suas próprias credenciais oficiais.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              2. Uso Aceitável e Política Anti-Spam
+            <h2 className="font-display text-lg font-bold text-[#E8EDF2] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+              2. Uso aceitável e proibição de spam
             </h2>
             <p>
-              O Usuário concorda expressamente em utilizar o ZapFlow apenas para comunicações legítimas com contatos que forneceram consentimento prévio e inequívoco (Opt-In). É terminantemente proibido:
+              O usuário se compromete a enviar mensagens apenas para clientes e contatos que autorizaram receber comunicações (opt-in) ou com base legal válida. É proibido:
             </p>
             <ul className="list-disc pl-5 space-y-1">
-              <li>Envio de mensagens não solicitadas (SPAM) ou aquisição de listas de contatos de terceiros.</li>
-              <li>Disseminação de conteúdos discriminatórios, fraudulentos, vírus ou materiais ilícitos.</li>
-              <li>Tentativas de engenharia reversa, violação de segurança ou sobrecarga das APIs (Rate Limiting).</li>
+              <li>Enviar mensagens não solicitadas (spam) ou usar listas compradas de terceiros.</li>
+              <li>Enviar conteúdo ilícito, fraudulento, abusivo ou que viole as políticas comerciais da Meta/WhatsApp.</li>
+              <li>Tentar explorar falhas, contornar limites de uso ou acessar dados de outras empresas.</li>
             </ul>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              3. Planos, Cobranças e Política de Reembolso (CDC)
+            <h2 className="font-display text-lg font-bold text-[#E8EDF2] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+              3. Planos e cobrança
             </h2>
             <p>
-              Nos termos do <strong>Artigo 49 do Código de Defesa do Consumidor (Lei nº 8.078/1990)</strong>, o contratante tem direito de arrependimento e cancelamento com reembolso integral dos valores pagos em até <strong>7 (sete) dias corridos</strong> após a contratação inicial.
-            </p>
-            <p>
-              O cancelamento das assinaturas pode ser realizado a qualquer momento diretamente no painel do usuário, sem taxas adicionais de rescisão ou cláusulas de fidelidade involuntárias.
+              Atualmente o ZapFlow encontra-se em fase de desenvolvimento e testes, sem cobrança ativa dentro da plataforma. Quando planos pagos forem disponibilizados, valores, limites de envio, forma de pagamento, cancelamento e direito de arrependimento (Art. 49 do Código de Defesa do Consumidor) serão informados de forma clara antes da contratação.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              4. Níveis de Serviço e Responsabilidades
+            <h2 className="font-display text-lg font-bold text-[#E8EDF2] flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+              4. Responsabilidades e limitações
             </h2>
             <p>
-              O ZapFlow emprega práticas recomendadas de segurança em nuvem (criptografia TLS/HTTPS, hashing de senhas com bcrypt, isolamento estrito de tenants e controle de taxa). O ZapFlow não se responsabiliza por bloqueios ou restrições impostas por operadoras ou pela Meta em caso de descumprimento das diretrizes de mensageria pelo usuário.
+              O ZapFlow adota medidas de segurança para proteger os dados armazenados, mas não se responsabiliza por bloqueios ou suspensões de números impostos por terceiros (como Meta Platforms ou provedores de e-mail) em decorrência do conteúdo enviado ou de denúncias de destinatários.
             </p>
           </section>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} ZapFlow Inc. Todos os direitos reservados.</p>
-          <Link href="/privacy" className="font-semibold text-emerald-600 hover:underline">
-            Ver Política de Privacidade (LGPD) →
+        <div className="mt-10 pt-6 border-t border-[#1F2A37] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9AA7B4]">
+          <p>© {new Date().getFullYear()} [NOME/CNPJ DO RESPONSÁVEL] • Contato: [E-MAIL DE CONTATO REAL]</p>
+          <Link href="/privacy" className="font-semibold text-[#25D366] hover:underline py-2">
+            Ver Política de Privacidade
           </Link>
         </div>
       </div>
