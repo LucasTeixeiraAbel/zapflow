@@ -32,6 +32,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (
     pathname === '/' ||
     pathname === '/login' ||
+    pathname === '/reset-password' ||
     pathname === '/terms' ||
     pathname === '/privacy' ||
     pathname === '/support'

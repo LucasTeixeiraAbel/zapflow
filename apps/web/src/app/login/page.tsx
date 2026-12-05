@@ -28,6 +28,9 @@ function LoginContent() {
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [showForgotInfo, setShowForgotInfo] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [devResetUrl, setDevResetUrl] = useState<string | null>(null);
 
   // Form states
   const [email, setEmail] = useState('');
@@ -111,6 +114,33 @@ function LoginContent() {
       setError('Erro ao iniciar sessão de demonstração: ' + (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRequestPasswordReset = async () => {
+    const targetEmail = (forgotEmail || email).trim();
+    if (!targetEmail) {
+      setError('Informe seu e-mail para receber o link de recuperação.');
+      return;
+    }
+
+    setForgotLoading(true);
+    setError(null);
+    setInfoMessage(null);
+    setDevResetUrl(null);
+    try {
+      const res = await api.post('/auth/forgot-password', { email: targetEmail });
+      setInfoMessage(res.data?.message || 'Instruções enviadas.');
+      if (res.data?.devResetUrl) {
+        setDevResetUrl(res.data.devResetUrl);
+      }
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ||
+          'Não foi possível solicitar a recuperação de senha agora.',
+      );
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -234,11 +264,34 @@ function LoginContent() {
             </div>
 
             {showForgotInfo && !isRegister && (
-              <div className="p-3 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-xs text-[#9AA7B4] space-y-1">
-                <p className="font-semibold text-[#E8EDF2]">Recuperação de senha</p>
-                <p>
-                  A redefinição automática por e-mail será liberada na próxima etapa. Caso precise recuperar acesso agora, entre em contato pelo suporte.
-                </p>
+              <div className="p-3.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-xs text-[#9AA7B4] space-y-2.5">
+                <p className="font-semibold text-[#E8EDF2]">Recuperar acesso por e-mail</p>
+                <p>Informe o e-mail da sua conta para enviarmos um link de redefinição (válido por 1 hora):</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="email"
+                    value={forgotEmail || email}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="flex-1 min-h-[40px] px-3 py-2 bg-[#121923] border border-[#1F2A37] rounded-lg text-[#E8EDF2] text-xs focus:outline-none focus:border-[#25D366]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRequestPasswordReset}
+                    disabled={forgotLoading}
+                    className="min-h-[40px] px-3.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-[#04130A] font-bold text-xs disabled:opacity-50"
+                  >
+                    {forgotLoading ? 'Enviando...' : 'Enviar link'}
+                  </button>
+                </div>
+                {devResetUrl && (
+                  <p className="text-[11px] break-all">
+                    Link de teste local:{' '}
+                    <Link href={devResetUrl} className="text-[#25D366] underline">
+                      Abrir redefinição de senha
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
 

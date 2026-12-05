@@ -4,6 +4,8 @@ import {
   ConflictException,
   NotFoundException,
   BadRequestException,
+  ServiceUnavailableException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes } from 'crypto';
@@ -24,6 +26,8 @@ export interface LoginDto {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -206,12 +210,28 @@ export class AuthService {
   }
 
   async requestPasswordReset(email: string) {
+    if (!email || !email.trim()) {
+      throw new BadRequestException('Informe um e-mail válido.');
+    }
+
+    const brevoKey = process.env.BREVO_API_KEY;
+    if (!brevoKey && process.env.NODE_ENV === 'production') {
+      this.logger.error('BREVO_API_KEY não configurada para recuperação de senha.');
+      throw new ServiceUnavailableException(
+        'Envio de e-mail transacional não configurado no servidor (BREVO_API_KEY ausente).',
+      );
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
     const user = await this.prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email: normalizedEmail },
     });
 
     if (!user) {
-      return { message: 'Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.' };
+      return {
+        sent: Boolean(brevoKey),
+        message: 'Se o e-mail estiver cadastrado, enviaremos um link de recuperação.',
+      };
     }
 
     const resetToken = randomBytes(24).toString('hex');
@@ -222,9 +242,66 @@ export class AuthService {
       data: { resetToken, resetTokenExpiresAt },
     });
 
+    const webBaseUrl = (
+      process.env.WEB_PUBLIC_URL || 'https://zapflow-sage-eta.vercel.app'
+    ).replace(/\/$/, '');
+    const resetUrl = `${webBaseUrl}/reset-password?token=${resetToken}`;
+
+    if (brevoKey) {
+      const fromEmail = process.env.MAIL_FROM_EMAIL || process.env.BREVO_SENDER_EMAIL;
+      if (!fromEmail) {
+        this.logger.error('MAIL_FROM_EMAIL não configurado para envio de recuperação.');
+        throw new ServiceUnavailableException(
+          'Remetente de e-mail transacional não configurado no servidor (MAIL_FROM_EMAIL ausente).',
+        );
+      }
+      const fromName = process.env.MAIL_FROM_NAME || 'ZapFlow';
+
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-key': brevoKey,
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: user.email, name: user.name }],
+          subject: 'Redefinição de senha — ZapFlow',
+          htmlContent: `
+            <div style="font-family: Arial, sans-serif; padding: 24px; color: #0f172a; max-width: 560px; margin: 0 auto;">
+              <h2 style="margin-top: 0; color: #059669;">Redefinir sua senha</h2>
+              <p>Olá, <strong>${user.name}</strong>.</p>
+              <p>Recebemos um pedido para redefinir a senha da sua conta no ZapFlow. Clique no botão abaixo para criar uma nova senha (o link vale por 1 hora):</p>
+              <p style="margin: 24px 0;">
+                <a href="${resetUrl}" style="display: inline-block; padding: 12px 20px; background: #25D366; color: #04130A; font-weight: bold; text-decoration: none; border-radius: 8px;">
+                  Criar nova senha
+                </a>
+              </p>
+              <p style="font-size: 12px; color: #64748b;">Se você não pediu isso, pode ignorar este e-mail.</p>
+            </div>
+          `,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        this.logger.error(`Erro ao enviar e-mail de recuperação via Brevo: ${JSON.stringify(errData)}`);
+        throw new ServiceUnavailableException(
+          'Não foi possível enviar o e-mail de recuperação no momento. Tente novamente em instantes.',
+        );
+      }
+
+      return {
+        sent: true,
+        message: 'Se o e-mail estiver cadastrado, enviaremos um link de recuperação.',
+      };
+    }
+
     return {
-      message: 'Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.',
-      ...(process.env.NODE_ENV !== 'production' ? { devResetToken: resetToken } : {}),
+      sent: false,
+      message: 'Modo de desenvolvimento sem BREVO_API_KEY: use o link de teste retornado.',
+      devResetToken: resetToken,
+      devResetUrl: resetUrl,
     };
   }
 
