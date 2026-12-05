@@ -85,9 +85,16 @@ export default function SettingsPage() {
             </button>
             <button
               onClick={() => !isDark && toggleTheme()}
+              style={
+                isDark
+                  ? {
+                      background: `linear-gradient(135deg, ${accentColor.hex}, ${accentColor.hexSecondary})`,
+                    }
+                  : undefined
+              }
               className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all ${
                 isDark
-                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
+                  ? 'text-white shadow-md'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
@@ -137,14 +144,25 @@ export default function SettingsPage() {
                     <button
                       key={c.id}
                       onClick={() => handleSelectAccent(c)}
+                      style={
+                        isSelected
+                          ? {
+                              borderColor: c.hex,
+                              boxShadow: `0 0 18px ${c.glowRgba}`,
+                            }
+                          : undefined
+                      }
                       className={`group relative p-2 rounded-2xl border transition-all duration-300 flex flex-col items-center gap-1.5 ${
                         isSelected
-                          ? 'border-purple-500 bg-purple-500/10 shadow-[0_0_20px_rgba(168,85,247,0.3)] ring-2 ring-purple-400/30'
-                          : 'border-slate-200/80 dark:border-white/10 bg-white/50 dark:bg-white/[0.02] hover:border-purple-500/40'
+                          ? 'bg-slate-900/5 dark:bg-white/10'
+                          : 'border-slate-200/80 dark:border-white/10 bg-white/50 dark:bg-white/[0.02] hover:border-slate-400/50'
                       }`}
                     >
                       <div
-                        className={`w-9 h-9 rounded-full bg-gradient-to-tr ${c.gradient} shadow-md flex items-center justify-center transition-transform group-hover:scale-105`}
+                        className="w-9 h-9 rounded-full shadow-md flex items-center justify-center transition-transform group-hover:scale-105"
+                        style={{
+                          background: `linear-gradient(135deg, ${c.hex}, ${c.hexSecondary})`,
+                        }}
                       >
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-white drop-shadow" />}
                       </div>

@@ -28,8 +28,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { theme, toggleTheme, isDark, accentColor } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Não renderiza a casca do Dashboard na Landing Page, Login e Páginas Legais
-  if (pathname === '/' || pathname === '/login' || pathname === '/terms' || pathname === '/privacy') {
+  // Não renderiza a casca do Dashboard nas páginas públicas
+  if (
+    pathname === '/' ||
+    pathname === '/login' ||
+    pathname === '/terms' ||
+    pathname === '/privacy' ||
+    pathname === '/support'
+  ) {
     return <>{children}</>;
   }
 
@@ -47,22 +53,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="relative min-h-screen font-sans selection:bg-purple-500 selection:text-white transition-colors duration-500 bg-slate-50 dark:bg-black text-slate-800 dark:text-slate-100 flex flex-col md:flex-row overflow-x-hidden">
-      {/* Luzes Difusas de Fundo Globais (Ambience Orbs idênticos à Landing Page) */}
+      {/* Luzes Difusas de Fundo Globais respondendo ao tema selecionado */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div
-          className={`absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[130px] transition-all duration-700 ${
-            isDark ? 'bg-purple-600/25' : 'bg-purple-400/20'
-          }`}
+          className="absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[130px] transition-all duration-700 opacity-25"
+          style={{ backgroundColor: accentColor.hex }}
         />
         <div
-          className={`absolute top-1/3 -right-32 w-[32rem] h-[32rem] rounded-full blur-[150px] transition-all duration-700 ${
-            isDark ? 'bg-blue-600/20' : 'bg-blue-300/20'
-          }`}
-        />
-        <div
-          className={`absolute bottom-10 left-1/4 w-80 h-80 rounded-full blur-[130px] transition-all duration-700 ${
-            isDark ? 'bg-emerald-500/15' : 'bg-emerald-300/15'
-          }`}
+          className="absolute top-1/3 -right-32 w-[32rem] h-[32rem] rounded-full blur-[150px] transition-all duration-700 opacity-20"
+          style={{ backgroundColor: accentColor.hexSecondary }}
         />
       </div>
 
@@ -116,15 +115,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Logo e Nome */}
           <div className="p-6 border-b border-slate-200/60 dark:border-white/10 flex items-center justify-between">
             <Link href="/dashboard" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center text-white font-black text-xl shadow-[0_0_20px_rgba(168,85,247,0.4)] group-hover:scale-105 transition-transform duration-300">
-                ⚡
+              <div
+                className="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-black text-xl group-hover:scale-105 transition-transform duration-300"
+                style={{
+                  background: `linear-gradient(135deg, ${accentColor.hex}, ${accentColor.hexSecondary})`,
+                  boxShadow: `0 4px 20px ${accentColor.glowRgba}`,
+                }}
+              >
+                <Zap className="w-5 h-5" />
               </div>
               <div>
                 <span className="font-black text-xl tracking-tight text-slate-900 dark:text-white block">
                   ZapFlow
                 </span>
-                <span className="block text-[10px] font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-500 to-emerald-400 uppercase tracking-widest">
-                  SaaS Enterprise
+                <span
+                  className="block text-[10px] font-bold uppercase tracking-widest"
+                  style={{ color: accentColor.hex }}
+                >
+                  Pequenos Negócios
                 </span>
               </div>
             </Link>
@@ -162,13 +170,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   key={item.href}
                   href={item.href}
                   onClick={handleNavClick}
+                  style={
+                    isActive
+                      ? {
+                          background: `linear-gradient(90deg, ${accentColor.hex}, ${accentColor.hexSecondary})`,
+                          boxShadow: `0 4px 18px ${accentColor.glowRgba}`,
+                        }
+                      : undefined
+                  }
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
                     isActive
-                      ? `bg-gradient-to-r ${accentColor?.gradient || 'from-purple-600 via-indigo-600 to-purple-600'} text-white shadow-[0_0_20px_rgba(168,85,247,0.35)] border border-white/20`
+                      ? 'text-white border border-white/20'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/[0.05] border border-transparent'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-purple-500 dark:text-purple-400'}`} />
+                  <Icon
+                    className="w-4 h-4"
+                    style={!isActive ? { color: accentColor.hex } : undefined}
+                  />
                   {item.label}
                 </Link>
               );

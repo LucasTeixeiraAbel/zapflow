@@ -119,7 +119,7 @@ export default function CampaignsPage() {
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] flex items-center justify-center gap-2 transition-all w-full sm:w-auto hover:scale-[1.02]"
+          className="zf-accent-bg px-4 py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all w-full sm:w-auto hover:scale-[1.02]"
         >
           <PlusCircle className="w-4 h-4" />
           <span>Criar Nova Campanha</span>
@@ -456,12 +456,35 @@ export default function CampaignsPage() {
                   Total de destinatários: {selectedCampaign.recipients?.length || 0}
                 </p>
               </div>
-              <button
-                onClick={() => setSelectedCampaign(null)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await api.get(`/campaigns/${selectedCampaign.id}/export`, {
+                        responseType: 'blob',
+                      });
+                      const url = URL.createObjectURL(res.data);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `campanha-${selectedCampaign.id}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    } catch {
+                      alert('Erro ao exportar relatório CSV.');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
+                >
+                  Exportar CSV
+                </button>
+                <button
+                  onClick={() => setSelectedCampaign(null)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <div className="overflow-y-auto flex-1 mt-3">

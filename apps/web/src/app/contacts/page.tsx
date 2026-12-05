@@ -231,7 +231,7 @@ export default function ContactsPage() {
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
+            className="zf-accent-bg flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
           >
             <UserPlus className="w-4 h-4" />
             <span>Novo Contato</span>
@@ -543,7 +543,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
+                  className="zf-accent-bg px-5 py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {saving ? 'Salvando...' : 'Salvar Contato'}
                 </button>
@@ -660,7 +660,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={editSaving}
-                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
+                  className="zf-accent-bg px-5 py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {editSaving ? 'Atualizando...' : 'Atualizar Contato'}
                 </button>
@@ -686,6 +686,24 @@ export default function ContactsPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const csvContent =
+                  'nome,telefone,email,tags\nMarcos Oliveira,11987654321,marcos@exemplo.com,VIP;Barbearia\nJuliana Costa,(11) 97654-3210,juliana@exemplo.com,Promocao';
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'modelo-contatos-zapflow.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-left"
+            >
+              Baixar planilha-modelo (.csv)
+            </button>
 
             <form onSubmit={handleImportCsv} className="space-y-4 mt-4">
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -737,7 +755,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={importing || !importFile}
-                  className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-[0_0_25px_rgba(168,85,247,0.35)] transition-all disabled:opacity-50 hover:scale-[1.02]"
+                  className="zf-accent-bg px-5 py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg transition-all disabled:opacity-50 hover:scale-[1.02]"
                 >
                   {importing ? 'Importando...' : 'Iniciar Importação'}
                 </button>

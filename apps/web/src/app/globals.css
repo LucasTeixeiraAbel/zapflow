@@ -1,3 +1,22 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --zf-accent: #a855f7;
+  --zf-accent-2: #6366f1;
+  --zf-accent-glow: rgba(168, 85, 247, 0.35);
+}
+
+.zf-accent-bg {
+  background: linear-gradient(135deg, var(--zf-accent), var(--zf-accent-2));
+  color: #ffffff;
+}
+
+.zf-accent-text {
+  color: var(--zf-accent);
+}
+
+.zf-accent-border {
+  border-color: var(--zf-accent);
+}

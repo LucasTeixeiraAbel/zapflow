@@ -13,6 +13,7 @@ import { EmailModule } from './email/email.module';
 import { PrismaService } from './prisma.service';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { BillingModule } from './billing/billing.module';
+import { HealthController } from './health/health.controller';
 
 @Global()
 @Module({
@@ -56,6 +57,7 @@ import { BillingModule } from './billing/billing.module';
     AnalyticsModule,
     BillingModule,
   ],
+  controllers: [HealthController],
   providers: [
     PrismaService,
     {

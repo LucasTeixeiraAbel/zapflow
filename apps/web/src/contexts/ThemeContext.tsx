@@ -9,6 +9,8 @@ export interface AccentColor {
   name: string;
   category: string;
   hex: string;
+  hexSecondary: string;
+  glowRgba: string;
   gradient: string;
   haloClass: string;
   description: string;
@@ -19,55 +21,67 @@ export const ACCENT_COLORS: AccentColor[] = [
     id: 'cyber-purple',
     name: 'Cyber Purple',
     category: 'Série Neon Hi-Tech',
-    hex: '#a855f7',
+    hex: '#9333ea',
+    hexSecondary: '#4f46e5',
+    glowRgba: 'rgba(147, 51, 234, 0.35)',
     gradient: 'from-purple-600 via-indigo-600 to-purple-600',
     haloClass: 'from-purple-500/30 via-indigo-500/20 to-pink-500/10',
-    description: 'Reflexos iridescentes em púrpura profundo com iluminação volumétrica para alta performance multicanal.',
+    description: 'Tons em púrpura profundo e índigo para alta legibilidade no painel.',
   },
   {
     id: 'forest-emerald',
     name: 'Forest Emerald',
-    category: 'Edição Bio-Sintética',
+    category: 'Edição WhatsApp',
     hex: '#10b981',
+    hexSecondary: '#0d9488',
+    glowRgba: 'rgba(16, 185, 129, 0.35)',
     gradient: 'from-emerald-600 via-teal-600 to-emerald-600',
     haloClass: 'from-emerald-500/30 via-teal-500/20 to-transparent',
-    description: 'Estrutura verde esmeralda com máxima fidelidade na entrega de mensagens e foco em conformidade.',
+    description: 'Verde esmeralda alinhado ao WhatsApp com foco em clareza.',
   },
   {
     id: 'ocean-blue',
     name: 'Ocean Blue',
-    category: 'Série Acústica Marinha',
+    category: 'Série Oceânica',
     hex: '#2563eb',
+    hexSecondary: '#0891b2',
+    glowRgba: 'rgba(37, 99, 235, 0.35)',
     gradient: 'from-blue-600 via-cyan-600 to-blue-600',
     haloClass: 'from-blue-600/30 via-cyan-500/20 to-transparent',
-    description: 'Tonalidade azul cobalto inspirada em profundidades oceânicas com isolamento de sinal estéreo imersivo.',
+    description: 'Azul cobalto e ciano para visual limpo e corporativo.',
   },
   {
     id: 'obsidian-orange',
-    name: 'Original Obsidian',
-    category: 'Edição Especial Titânio',
-    hex: '#f97316',
+    name: 'Original Sunset',
+    category: 'Edição Quente',
+    hex: '#ea580c',
+    hexSecondary: '#d97706',
+    glowRgba: 'rgba(234, 88, 12, 0.35)',
     gradient: 'from-orange-600 via-amber-600 to-red-600',
     haloClass: 'from-orange-500/25 via-red-500/20 to-orange-500/10',
-    description: 'Chassi em titânio fosco com acentos quentes de cobre vulcânico e ressonância de impacto.',
+    description: 'Laranja e âmbar com alto contraste para ações principais.',
   },
   {
     id: 'midnight-black',
-    name: 'Midnight Black',
+    name: 'Midnight Cyan',
     category: 'Elegância Minimalista',
-    hex: '#38bdf8',
+    hex: '#0284c7',
+    hexSecondary: '#334155',
+    glowRgba: 'rgba(2, 132, 199, 0.35)',
     gradient: 'from-slate-700 via-slate-800 to-slate-900',
     haloClass: 'from-cyan-500/20 via-blue-500/15 to-transparent',
-    description: 'Acabamento cerâmico ultraescuro com amortecimento de vibrações e anéis luminescentes.',
+    description: 'Grafite escuro com acento azul celeste para baixa fadiga visual.',
   },
   {
     id: 'rose-gold',
     name: 'Rose Gold',
     category: 'Linha Luxo & Design',
-    hex: '#f43f5e',
+    hex: '#e11d48',
+    hexSecondary: '#db2777',
+    glowRgba: 'rgba(225, 29, 72, 0.35)',
     gradient: 'from-pink-500 via-rose-600 to-pink-600',
     haloClass: 'from-rose-500/30 via-pink-500/20 to-transparent',
-    description: 'Folheado em liga nobre de ouro rosa com acabamento de alta maciez térmica.',
+    description: 'Rosa intenso e ouro rosado com contraste nítido em claro ou escuro.',
   },
 ];
 
@@ -82,13 +96,20 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function applyAccentVariables(accent: AccentColor) {
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    root.style.setProperty('--zf-accent', accent.hex);
+    root.style.setProperty('--zf-accent-2', accent.hexSecondary);
+    root.style.setProperty('--zf-accent-glow', accent.glowRgba);
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('dark');
-  const [accentColor, setAccentColorState] = useState<AccentColor>(ACCENT_COLORS[0]); // Cyber Purple padrão
-  const [mounted, setMounted] = useState(false);
+  const [accentColor, setAccentColorState] = useState<AccentColor>(ACCENT_COLORS[0]);
 
   useEffect(() => {
-    // 1. Lê preferência salva no localStorage ou preferência do SO
     const savedTheme = localStorage.getItem('zapflow_theme') as Theme | null;
     let initialTheme: Theme = 'dark';
 
@@ -101,16 +122,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState(initialTheme);
     applyThemeClass(initialTheme);
 
-    // 2. Lê cor de acento salva
     const savedAccentId = localStorage.getItem('zapflow_accent_id');
-    if (savedAccentId) {
-      const found = ACCENT_COLORS.find((c) => c.id === savedAccentId);
-      if (found) {
-        setAccentColorState(found);
-      }
-    }
-
-    setMounted(true);
+    const found = savedAccentId ? ACCENT_COLORS.find((c) => c.id === savedAccentId) : null;
+    const initialAccent = found || ACCENT_COLORS[0];
+    setAccentColorState(initialAccent);
+    applyAccentVariables(initialAccent);
   }, []);
 
   const applyThemeClass = (t: Theme) => {
@@ -138,6 +154,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setAccentColor = (accent: AccentColor) => {
     setAccentColorState(accent);
     localStorage.setItem('zapflow_accent_id', accent.id);
+    applyAccentVariables(accent);
   };
 
   return (
