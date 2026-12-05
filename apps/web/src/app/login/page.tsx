@@ -1,45 +1,62 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/contexts/ThemeContext';
 import {
   ShieldCheck,
   ArrowRight,
   ArrowLeft,
   Zap,
-  Sparkles,
   AlertCircle,
-  Sun,
-  Moon,
   Lock,
   Mail,
   User,
   Building,
+  Info,
 } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
+
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [showForgotInfo, setShowForgotInfo] = useState(false);
 
   // Form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [companyName, setCompanyName] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('mode') === 'register') {
+      setIsRegister(true);
+    }
+  }, [searchParams]);
+
+  const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL;
+  const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+  const hasDemoEnv = Boolean(demoEmail && demoPassword);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+    setInfoMessage(null);
 
+    if (isRegister && !acceptedTerms) {
+      setError('Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar sua conta.');
+      return;
+    }
+
+    setLoading(true);
     try {
       if (isRegister) {
         const res = await api.post('/auth/register', {
@@ -61,7 +78,7 @@ export default function LoginPage() {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          'Falha na autenticação. Verifique suas credenciais e tente novamente.',
+          'Não foi possível entrar. Confira seu e-mail e senha e tente novamente.',
       );
     } finally {
       setLoading(false);
@@ -69,101 +86,71 @@ export default function LoginPage() {
   };
 
   const handleDemoLogin = async () => {
+    if (!demoEmail || !demoPassword) return;
     setLoading(true);
     setError(null);
     try {
-      const demoEmail = 'demo@zapflow.io';
-      const demoPass = 'ZapFlow@2026';
       try {
         const res = await api.post('/auth/login', {
           email: demoEmail,
-          password: demoPass,
+          password: demoPassword,
         });
         login(res.data.token, res.data.user, res.data.tenant);
         router.push('/dashboard');
       } catch {
         const res = await api.post('/auth/register', {
           email: demoEmail,
-          password: demoPass,
-          name: 'Lucas Gerente',
-          companyName: 'ZapFlow Comércio Demo',
+          password: demoPassword,
+          name: 'Conta Demonstração',
+          companyName: 'Negócio Demonstração',
         });
         login(res.data.token, res.data.user, res.data.tenant);
         router.push('/dashboard');
       }
     } catch (err: any) {
-      setError('Erro ao iniciar sessão demo: ' + (err.response?.data?.message || err.message));
+      setError('Erro ao iniciar sessão de demonstração: ' + (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-purple-500 selection:text-white transition-colors duration-500 bg-slate-50 dark:bg-black text-slate-800 dark:text-slate-100">
-      {/* Luzes Difusas de Fundo (Ambience Orbs idênticos à Landing Page) */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div
-          className={`absolute -top-32 -left-32 w-96 h-96 rounded-full blur-[130px] transition-all duration-700 ${
-            isDark ? 'bg-purple-600/30' : 'bg-purple-400/25'
-          }`}
-        />
-        <div
-          className={`absolute top-1/3 -right-32 w-[32rem] h-[32rem] rounded-full blur-[150px] transition-all duration-700 ${
-            isDark ? 'bg-blue-600/25' : 'bg-blue-300/25'
-          }`}
-        />
-        <div
-          className={`absolute bottom-10 left-1/4 w-80 h-80 rounded-full blur-[130px] transition-all duration-700 ${
-            isDark ? 'bg-emerald-500/20' : 'bg-emerald-300/20'
-          }`}
-        />
-      </div>
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10 px-4">
-        {/* Top bar de navegação interna */}
-        <div className="flex justify-between items-center mb-6">
+    <div className="min-h-screen bg-[#0B0F14] text-[#E8EDF2] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 font-sans">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md space-y-6">
+        <div className="flex justify-between items-center">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors px-3 py-1.5 rounded-full border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl"
+            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-[#9AA7B4] hover:text-[#25D366] transition-colors px-3 rounded-xl border border-[#1F2A37] bg-[#121923]"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Voltar ao Início</span>
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.8} />
+            <span>Voltar ao início</span>
           </Link>
-
-          <button
-            onClick={toggleTheme}
-            title={`Mudar para modo ${isDark ? 'claro' : 'escuro'}`}
-            className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-full transition-all border border-slate-200/80 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] backdrop-blur-xl"
-          >
-            {isDark ? <Sun className="w-4 h-4 text-yellow-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
-          </button>
         </div>
 
-        {/* Header Central com Logo 3D Glow */}
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center">
-            <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-emerald-400 flex items-center justify-center text-white text-3xl font-black shadow-[0_0_35px_rgba(168,85,247,0.5)]">
-              ⚡
-            </div>
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#25D366] text-[#04130A] flex items-center justify-center">
+            <Zap className="w-6 h-6" strokeWidth={2} />
           </div>
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-              ZapFlow
-            </h1>
-            <p className="text-xs font-bold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-purple-500 via-pink-500 to-emerald-400 mt-0.5">
-              Enterprise Communication SaaS
-            </p>
-          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#E8EDF2]">
+            {isRegister ? 'Criar conta no ZapFlow' : 'Entrar no ZapFlow'}
+          </h1>
+          <p className="text-sm text-[#9AA7B4]">
+            Mensagens no WhatsApp e e-mail para pequenos negócios
+          </p>
         </div>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md z-10 px-4">
-        {/* Cartão Glassmorphic Central */}
-        <div className="relative rounded-3xl p-7 sm:p-10 border border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-black/60 backdrop-blur-2xl shadow-[0_10px_50px_rgba(168,85,247,0.15)] dark:shadow-[0_0_50px_rgba(168,85,247,0.2)]">
+        <div className="rounded-2xl p-6 sm:p-8 border border-[#1F2A37] bg-[#121923]">
           {error && (
-            <div className="mb-6 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-medium flex items-start gap-3 backdrop-blur-md">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-500 mt-0.5" />
+            <div className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs sm:text-sm flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" strokeWidth={1.8} />
               <span>{error}</span>
+            </div>
+          )}
+
+          {infoMessage && (
+            <div className="mb-5 p-3.5 rounded-xl bg-[#25D366]/10 border border-[#25D366]/30 text-[#25D366] text-xs sm:text-sm flex items-start gap-2.5">
+              <Info className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.8} />
+              <span>{infoMessage}</span>
             </div>
           )}
 
@@ -171,116 +158,181 @@ export default function LoginPage() {
             {isRegister && (
               <>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-purple-500" />
-                    Seu Nome Completo
+                  <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5 flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-[#25D366]" strokeWidth={1.8} />
+                    Seu nome
                   </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex: Lucas Silva"
-                    className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
+                    placeholder="Ex: Maria Silva"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#0B0F14] border border-[#1F2A37] rounded-xl text-[#E8EDF2] placeholder-[#9AA7B4]/50 text-sm focus:outline-none focus:border-[#25D366]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Building className="w-3.5 h-3.5 text-purple-500" />
-                    Nome da Empresa
+                  <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5 flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-[#25D366]" strokeWidth={1.8} />
+                    Nome do negócio
                   </label>
                   <input
                     type="text"
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Ex: Minha Loja Oficial"
-                    className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
+                    placeholder="Ex: Barbearia do Centro"
+                    className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#0B0F14] border border-[#1F2A37] rounded-xl text-[#E8EDF2] placeholder-[#9AA7B4]/50 text-sm focus:outline-none focus:border-[#25D366]"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-purple-500" />
-                E-mail Corporativo
+              <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#25D366]" strokeWidth={1.8} />
+                E-mail
               </label>
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@empresa.com"
-                className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
+                placeholder="seu@email.com"
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#0B0F14] border border-[#1F2A37] rounded-xl text-[#E8EDF2] placeholder-[#9AA7B4]/50 text-sm focus:outline-none focus:border-[#25D366]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-purple-500" />
-                Senha de Acesso
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-[#9AA7B4] flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-[#25D366]" strokeWidth={1.8} />
+                  Senha
+                </label>
+                {!isRegister && (
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotInfo(!showForgotInfo)}
+                    className="text-xs font-medium text-[#25D366] hover:underline"
+                  >
+                    Esqueci minha senha
+                  </button>
+                )}
+              </div>
               <input
                 type="password"
                 required
+                minLength={6}
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 bg-white/80 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all backdrop-blur-md shadow-inner"
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-[#0B0F14] border border-[#1F2A37] rounded-xl text-[#E8EDF2] placeholder-[#9AA7B4]/50 text-sm focus:outline-none focus:border-[#25D366]"
               />
             </div>
+
+            {showForgotInfo && !isRegister && (
+              <div className="p-3 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-xs text-[#9AA7B4] space-y-1">
+                <p className="font-semibold text-[#E8EDF2]">Recuperação de senha</p>
+                <p>
+                  A redefinição automática por e-mail será liberada na próxima etapa. Caso precise recuperar acesso agora, entre em contato pelo suporte.
+                </p>
+              </div>
+            )}
+
+            {isRegister && (
+              <label className="flex items-start gap-2.5 text-xs text-[#9AA7B4] cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 rounded border-[#1F2A37] bg-[#0B0F14] text-[#25D366] focus:ring-[#25D366]"
+                />
+                <span>
+                  Li e concordo com os{' '}
+                  <Link href="/terms" className="text-[#25D366] hover:underline">
+                    Termos de Uso
+                  </Link>{' '}
+                  e a{' '}
+                  <Link href="/privacy" className="text-[#25D366] hover:underline">
+                    Política de Privacidade
+                  </Link>
+                  .
+                </span>
+              </label>
+            )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-3 py-3.5 px-4 bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-500 hover:opacity-95 text-white font-black text-sm uppercase tracking-wider rounded-2xl shadow-[0_0_25px_rgba(168,85,247,0.35)] flex items-center justify-center gap-2 transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+              className="w-full min-h-[48px] mt-2 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-[#04130A] font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {loading ? (
                 'Processando...'
               ) : isRegister ? (
                 <>
-                  Criar Espaço Enterprise <ArrowRight className="w-4 h-4" />
+                  <span>Criar conta</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2} />
                 </>
               ) : (
                 <>
-                  Acessar Plataforma <ArrowRight className="w-4 h-4" />
+                  <span>Entrar</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={2} />
                 </>
               )}
             </button>
           </form>
 
-          {/* Opções Auxiliares e Modo Demo */}
-          <div className="mt-6 pt-6 border-t border-slate-200/80 dark:border-white/10 flex flex-col gap-3">
+          <div className="mt-6 pt-5 border-t border-[#1F2A37] flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => setIsRegister(!isRegister)}
-              className="text-xs text-center text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 font-bold uppercase tracking-wider transition-colors"
+              onClick={() => {
+                setIsRegister(!isRegister);
+                setError(null);
+                setShowForgotInfo(false);
+              }}
+              className="min-h-[44px] text-xs sm:text-sm text-center text-[#9AA7B4] hover:text-[#E8EDF2] font-medium transition-colors"
             >
               {isRegister
                 ? 'Já tem uma conta? Clique para entrar'
-                : 'Não tem conta? Cadastre sua empresa em 1 minuto'}
+                : 'Não tem conta? Criar conta gratuita'}
             </button>
 
-            <button
-              type="button"
-              onClick={handleDemoLogin}
-              disabled={loading}
-              className="w-full py-3 px-4 bg-white/60 dark:bg-white/[0.04] hover:bg-white dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 text-xs font-bold uppercase tracking-wider rounded-2xl border border-slate-200/80 dark:border-white/10 flex items-center justify-center gap-2 transition-all backdrop-blur-xl shadow-sm"
-            >
-              <Zap className="w-4 h-4 text-amber-400" />
-              Acesso Rápido de Demonstração
-            </button>
+            {hasDemoEnv && (
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                disabled={loading}
+                className="w-full min-h-[44px] px-4 bg-[#0B0F14] hover:border-[#25D366]/50 text-[#E8EDF2] text-xs font-semibold rounded-xl border border-[#1F2A37] flex items-center justify-center gap-2 transition-colors"
+              >
+                <Zap className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+                <span>Testar conta de demonstração (modo simulado)</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Badge de Segurança Criptográfica */}
-        <div className="mt-6 text-center text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Isolamento Multi-Tenant por Criptografia & JWT</span>
+        <div className="text-center text-xs text-[#9AA7B4] flex items-center justify-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
+          <span>Dados separados por empresa</span>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#0B0F14] text-[#9AA7B4] flex items-center justify-center text-sm">
+          Carregando...
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }
