@@ -14,6 +14,9 @@ COPY apps/api/ ./apps/api/
 # Instala dependências do workspace e da API
 RUN pnpm install --frozen-lockfile
 
+# Compila o pacote compartilhado antes da API
+RUN pnpm --filter @zapflow/shared build
+
 # Gera o Prisma Client
 WORKDIR /app/apps/api
 RUN pnpm exec prisma generate
