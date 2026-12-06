@@ -33,15 +33,24 @@ export class WhatsappController {
     @CurrentTenant() tenantId: string,
     @Body()
     dto: {
-      provider: 'SIMULATED' | 'CLOUD_API';
+      provider: 'SIMULATED' | 'CLOUD_API' | 'EVOLUTION_API';
       phoneNumberId?: string;
       wabaId?: string;
       displayPhoneNumber?: string;
       displayName?: string;
       accessToken?: string;
+      evolutionBaseUrl?: string;
+      evolutionInstance?: string;
+      evolutionApiKey?: string;
     },
   ) {
     return this.whatsappService.updateConnection(tenantId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('evolution/test')
+  async testEvolutionConnection(@CurrentTenant() tenantId: string) {
+    return this.whatsappService.testEvolutionConnection(tenantId);
   }
 
   @UseGuards(JwtAuthGuard)

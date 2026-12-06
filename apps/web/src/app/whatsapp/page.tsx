@@ -23,12 +23,16 @@ export default function WhatsAppPage() {
 
   // Estados WhatsApp
   const [connection, setConnection] = useState<any>(null);
-  const [provider, setProvider] = useState<'SIMULATED' | 'CLOUD_API'>('SIMULATED');
+  const [provider, setProvider] = useState<'SIMULATED' | 'CLOUD_API' | 'EVOLUTION_API'>('SIMULATED');
   const [displayPhoneNumber, setDisplayPhoneNumber] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
   const [accessToken, setAccessToken] = useState('');
+  const [evolutionBaseUrl, setEvolutionBaseUrl] = useState('');
+  const [evolutionInstance, setEvolutionInstance] = useState('');
+  const [evolutionApiKey, setEvolutionApiKey] = useState('');
+  const [testingEvolution, setTestingEvolution] = useState(false);
 
   // Estados E-mail (Brevo)
   const [emailConn, setEmailConn] = useState<any>(null);
@@ -49,11 +53,13 @@ export default function WhatsAppPage() {
       if (waRes.status === 'fulfilled') {
         const d = waRes.value.data;
         setConnection(d);
-        setProvider(d.provider === 'CLOUD_API' ? 'CLOUD_API' : 'SIMULATED');
+        setProvider(d.provider === 'CLOUD_API' || d.provider === 'EVOLUTION_API' ? d.provider : 'SIMULATED');
         setDisplayPhoneNumber(d.displayPhoneNumber || '');
         setDisplayName(d.displayName || '');
         setPhoneNumberId(d.phoneNumberId || '');
         setWabaId(d.wabaId || '');
+        setEvolutionBaseUrl(d.evolutionBaseUrl || '');
+        setEvolutionInstance(d.evolutionInstance || '');
       }
 
       if (emailRes.status === 'fulfilled') {
@@ -92,15 +98,36 @@ export default function WhatsAppPage() {
         payload.wabaId = wabaId;
         if (accessToken) payload.accessToken = accessToken;
       }
+      if (provider === 'EVOLUTION_API') {
+        payload.evolutionBaseUrl = evolutionBaseUrl;
+        payload.evolutionInstance = evolutionInstance;
+        if (evolutionApiKey) payload.evolutionApiKey = evolutionApiKey;
+      }
 
       const res = await api.put('/whatsapp/connection', payload);
       setConnection(res.data);
       setAccessToken('');
+      setEvolutionApiKey('');
       setSuccessMsg('Configurações de WhatsApp salvas com sucesso!');
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || err.message || 'Erro ao salvar conexão.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestEvolution = async () => {
+    setTestingEvolution(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const result = await api.post('/whatsapp/evolution/test');
+      if (result.data?.success) setSuccessMsg('Conexão Evolution ativa.');
+      else setErrorMsg(result.data?.error || 'A instância Evolution não está conectada.');
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Falha ao testar a Evolution API.');
+    } finally {
+      setTestingEvolution(false);
     }
   };
 
@@ -202,7 +229,7 @@ export default function WhatsAppPage() {
 
       {activeTab === 'WHATSAPP' ? (
         <form onSubmit={handleSaveWhatsApp} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button
               type="button"
               onClick={() => setProvider('SIMULATED')}
@@ -240,6 +267,25 @@ export default function WhatsAppPage() {
               </p>
               <p className="text-xs text-[#9AA7B4] mt-1">
                 Integração oficial da Meta com templates aprovados e webhook de status.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setProvider('EVOLUTION_API')}
+              className={`text-left p-5 rounded-2xl border transition-colors ${
+                provider === 'EVOLUTION_API'
+                  ? 'bg-[#121923] border-amber-400'
+                  : 'bg-[#121923] border-[#1F2A37] hover:border-[#2e3d50]'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <Server className="w-5 h-5 text-amber-400" />
+                <span className="text-xs font-semibold text-amber-300">Não oficial</span>
+              </div>
+              <p className="font-display font-bold text-base text-[#E8EDF2]">Evolution API</p>
+              <p className="text-xs text-[#9AA7B4] mt-1">
+                Conecta uma instância própria. No modo Baileys, ainda há risco de bloqueio do número.
               </p>
             </button>
           </div>
@@ -319,6 +365,34 @@ export default function WhatsAppPage() {
                     placeholder="EAAB..."
                     className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-sm text-[#E8EDF2] font-mono"
                   />
+                </div>
+              </div>
+            )}
+
+            {provider === 'EVOLUTION_API' && (
+              <div className="space-y-4 pt-2 border-t border-[#1F2A37]">
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                  A Evolution API com Baileys não é uma integração oficial da Meta. O uso pode violar os termos do WhatsApp e causar bloqueio ou banimento do número. Use apenas contatos com consentimento e respeite pedidos de saída.
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5">URL base da Evolution API (HTTPS)</label>
+                    <input type="url" required value={evolutionBaseUrl} onChange={(e) => setEvolutionBaseUrl(e.target.value)} placeholder="https://evolution.seudominio.com" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-sm text-[#E8EDF2] font-mono" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5">Nome da instância</label>
+                    <input type="text" required value={evolutionInstance} onChange={(e) => setEvolutionInstance(e.target.value)} placeholder="minha-instancia" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-sm text-[#E8EDF2] font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5">API Key {connection?.hasEvolutionApiKey ? '(já configurada — preencha só para substituir)' : ''}</label>
+                  <input type="password" value={evolutionApiKey} onChange={(e) => setEvolutionApiKey(e.target.value)} required={!connection?.hasEvolutionApiKey} placeholder="Chave global da Evolution API" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-sm text-[#E8EDF2] font-mono" />
+                  <p className="text-xs text-[#9AA7B4] mt-1">A chave é criptografada antes de ser salva.</p>
+                </div>
+                <div className="flex justify-end">
+                  <button type="button" onClick={handleTestEvolution} disabled={testingEvolution || connection?.provider !== 'EVOLUTION_API'} className="min-h-[40px] px-4 rounded-xl border border-[#1F2A37] text-sm text-[#E8EDF2] disabled:opacity-50">
+                    {testingEvolution ? 'Testando...' : 'Testar conexão'}
+                  </button>
                 </div>
               </div>
             )}

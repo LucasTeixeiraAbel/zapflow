@@ -110,6 +110,9 @@ export class WhatsappService {
       status: connection.status,
       qualityRating: connection.qualityRating,
       hasAccessToken: Boolean(connection.accessTokenEncrypted),
+      evolutionBaseUrl: connection.evolutionBaseUrl,
+      evolutionInstance: connection.evolutionInstance,
+      hasEvolutionApiKey: Boolean(connection.evolutionApiKeyEncrypted),
       createdAt: connection.createdAt,
       updatedAt: connection.updatedAt,
     };
@@ -139,15 +142,18 @@ export class WhatsappService {
   async updateConnection(
     tenantId: string,
     dto: {
-      provider: 'SIMULATED' | 'CLOUD_API';
+      provider: 'SIMULATED' | 'CLOUD_API' | 'EVOLUTION_API';
       phoneNumberId?: string;
       wabaId?: string;
       displayPhoneNumber?: string;
       displayName?: string;
       accessToken?: string;
+      evolutionBaseUrl?: string;
+      evolutionInstance?: string;
+      evolutionApiKey?: string;
     },
   ) {
-    if (dto.provider !== 'SIMULATED' && dto.provider !== 'CLOUD_API') {
+    if (!['SIMULATED', 'CLOUD_API', 'EVOLUTION_API'].includes(dto.provider)) {
       throw new BadRequestException(
         'Provedor inválido. Apenas SIMULATED (testes) e CLOUD_API (oficial Meta) são suportados.',
       );
@@ -164,11 +170,25 @@ export class WhatsappService {
       }
     }
 
+    if (dto.provider === 'EVOLUTION_API') {
+      const existing = await this.prisma.whatsAppConnection.findFirst({ where: { tenantId } });
+      const baseUrl = dto.evolutionBaseUrl?.trim() || existing?.evolutionBaseUrl;
+      const instance = dto.evolutionInstance?.trim() || existing?.evolutionInstance;
+      const hasApiKey = Boolean(dto.evolutionApiKey?.trim() || existing?.evolutionApiKeyEncrypted);
+      if (!baseUrl || !instance || !hasApiKey) {
+        throw new BadRequestException('Informe URL base, nome da instância e chave da Evolution API.');
+      }
+      this.validateEvolutionBaseUrl(baseUrl);
+    }
+
     const existing = await this.getConnection(tenantId);
     const encryptedToken =
       dto.accessToken && dto.accessToken.trim().length > 0
         ? encryptSecret(dto.accessToken.trim())
         : undefined;
+    const encryptedEvolutionKey = dto.evolutionApiKey?.trim()
+      ? encryptSecret(dto.evolutionApiKey.trim())
+      : undefined;
 
     const updated = await this.prisma.whatsAppConnection.update({
       where: { id: existing.id },
@@ -180,6 +200,9 @@ export class WhatsappService {
         displayPhoneNumber: dto.displayPhoneNumber?.trim() || existing.displayPhoneNumber,
         displayName: dto.displayName?.trim() || existing.displayName,
         ...(encryptedToken !== undefined ? { accessTokenEncrypted: encryptedToken } : {}),
+        ...(dto.evolutionBaseUrl !== undefined ? { evolutionBaseUrl: dto.evolutionBaseUrl.trim() } : {}),
+        ...(dto.evolutionInstance !== undefined ? { evolutionInstance: dto.evolutionInstance.trim() } : {}),
+        ...(encryptedEvolutionKey !== undefined ? { evolutionApiKeyEncrypted: encryptedEvolutionKey } : {}),
         status: 'CONNECTED',
       },
     });
@@ -279,6 +302,9 @@ export class WhatsappService {
     if (connection.provider === 'CLOUD_API') {
       return this.sendCloudApi(connection, payload);
     }
+    if (connection.provider === 'EVOLUTION_API') {
+      return this.sendEvolutionApi(connection, payload);
+    }
 
     return {
       success: false,
@@ -286,6 +312,80 @@ export class WhatsappService {
       retryable: false,
       error: 'Provedor não suportado para envio. Configure a WhatsApp Cloud API oficial.',
     };
+  }
+
+  private validateEvolutionBaseUrl(value: string): URL {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      throw new BadRequestException('Informe uma URL válida para a Evolution API.');
+    }
+    const host = url.hostname.toLowerCase();
+    const privateIpv4 = /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    const ipLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[');
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || host === 'localhost' || host.endsWith('.localhost') || privateIpv4 || ipLiteral) {
+      throw new BadRequestException('A URL da Evolution API deve usar HTTPS e um host público.');
+    }
+    return url;
+  }
+
+  async testEvolutionConnection(tenantId: string) {
+    const connection = await this.prisma.whatsAppConnection.findFirst({ where: { tenantId } });
+    if (!connection || connection.provider !== 'EVOLUTION_API') {
+      throw new BadRequestException('Salve a Evolution API como provedor ativo antes de testar.');
+    }
+    const apiKey = decryptSecret(connection.evolutionApiKeyEncrypted);
+    if (!connection.evolutionBaseUrl || !connection.evolutionInstance || !apiKey) {
+      throw new BadRequestException('Configuração da Evolution API incompleta.');
+    }
+    const baseUrl = this.validateEvolutionBaseUrl(connection.evolutionBaseUrl).toString().replace(/\/$/, '');
+    try {
+      const response = await fetch(`${baseUrl}/instance/connectionState/${encodeURIComponent(connection.evolutionInstance)}`, {
+        headers: { apikey: apiKey },
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error',
+      });
+      if (!response.ok) return { success: false, error: `Evolution API respondeu HTTP ${response.status}.` };
+      const data: any = await response.json();
+      const state = String(data?.instance?.state || data?.state || 'unknown');
+      return { success: state === 'open', state, error: state === 'open' ? undefined : 'A instância não está conectada.' };
+    } catch {
+      return { success: false, error: 'Não foi possível conectar à Evolution API. Verifique URL, instância e rede.' };
+    }
+  }
+
+  private async sendEvolutionApi(connection: any, payload: SendMessagePayload): Promise<SendResult> {
+    const apiKey = decryptSecret(connection.evolutionApiKeyEncrypted);
+    if (!connection.evolutionBaseUrl || !connection.evolutionInstance || !apiKey) {
+      return { success: false, messageId: '', retryable: false, error: 'Configuração da Evolution API incompleta.' };
+    }
+    const template = SYSTEM_TEMPLATES.find((item) => item.id === payload.templateName);
+    if (!template) {
+      return { success: false, messageId: '', retryable: false, error: 'Template não encontrado para envio via Evolution API.' };
+    }
+    const variables = [
+      payload.contactName,
+      ...template.exampleVariables.slice(1).map((example, index) => Object.values(payload.variables || {})[index] || example),
+    ];
+    const text = template.body.replace(/\{\{(\d+)\}\}/g, (_match, index) => variables[Number(index) - 1] || '');
+    try {
+      const baseUrl = this.validateEvolutionBaseUrl(connection.evolutionBaseUrl).toString().replace(/\/$/, '');
+      const response = await fetch(`${baseUrl}/message/sendText/${encodeURIComponent(connection.evolutionInstance)}`, {
+        method: 'POST',
+        headers: { apikey: apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number: payload.recipientPhone.replace(/\D/g, ''), text }),
+        signal: AbortSignal.timeout(15000),
+        redirect: 'error',
+      });
+      const data: any = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return { success: false, messageId: '', retryable: response.status >= 500 || response.status === 429, error: `Evolution API respondeu HTTP ${response.status}.` };
+      }
+      return { success: true, messageId: data?.key?.id || data?.message?.key?.id || data?.id || `evolution_${Date.now()}` };
+    } catch {
+      return { success: false, messageId: '', retryable: true, error: 'Falha de rede ao enviar pela Evolution API.' };
+    }
   }
 
   private async sendSimulated(payload: SendMessagePayload): Promise<SendResult> {
