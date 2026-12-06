@@ -2,7 +2,9 @@ import {
   Injectable,
   BadRequestException,
   ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma.service';
 
 export interface PlanDefinition {
@@ -102,12 +104,19 @@ export class BillingService {
   }
 
   async assertQuota(tenantId: string, additionalMessages = 0) {
-    const enforce = process.env.ENFORCE_PLAN_QUOTAS === 'true';
+    const enforce =
+      process.env.ENFORCE_PLAN_QUOTAS === 'true' || process.env.BILLING_ENABLED === 'true';
     if (!enforce) return;
 
     const { subscription, usage } = await this.getUsageAndLimits(tenantId);
     if (subscription.status === 'CANCELLED' || subscription.status === 'PAST_DUE') {
       throw new ForbiddenException('Assinatura inativa. Regularize seu plano para continuar.');
+    }
+    if (subscription.status === 'TRIAL' && subscription.trialEndsAt && subscription.trialEndsAt <= new Date()) {
+      throw new ForbiddenException('Seu período de teste terminou. Escolha um plano para continuar.');
+    }
+    if (!['TRIAL', 'ACTIVE'].includes(subscription.status)) {
+      throw new ForbiddenException('Assinatura sem acesso ativo. Regularize seu plano para continuar.');
     }
 
     if (usage.contactsCount > subscription.maxContacts) {
@@ -125,8 +134,10 @@ export class BillingService {
 
   async handleAsaasWebhook(body: any, tokenHeader?: string) {
     const expectedToken = process.env.ASAAS_WEBHOOK_TOKEN;
-    if (expectedToken && tokenHeader !== expectedToken) {
-      throw new BadRequestException('Token de webhook Asaas inválido');
+    const provided = Buffer.from(String(tokenHeader || ''));
+    const expected = Buffer.from(String(expectedToken || ''));
+    if (!expectedToken || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+      throw new UnauthorizedException('Token de webhook Asaas inválido');
     }
 
     const event = String(body?.event || '');

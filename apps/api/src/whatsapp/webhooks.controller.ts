@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Query,
+  Param,
   Body,
   Headers,
   Req,
@@ -21,6 +22,20 @@ export class WebhooksController {
     private readonly whatsappService: WhatsappService,
     private readonly prisma: PrismaService,
   ) {}
+
+  @Post('evolution/:tenantId/:instance/:signature')
+  @HttpCode(HttpStatus.OK)
+  async handleEvolutionWebhook(
+    @Param('tenantId') tenantId: string,
+    @Param('instance') instance: string,
+    @Param('signature') signature: string,
+    @Body() body: any,
+  ) {
+    if (!this.whatsappService.verifyEvolutionWebhookSignature(tenantId, instance, signature)) {
+      throw new UnauthorizedException('Assinatura do webhook Evolution inválida.');
+    }
+    return this.whatsappService.processEvolutionWebhook(tenantId, instance, body);
+  }
 
   @Get('whatsapp')
   verifyWhatsappWebhook(
@@ -88,6 +103,8 @@ export class WebhooksController {
             where: { id: contact.id },
             data: {
               consentStatus: 'OPT_OUT',
+              consentSource: 'EMAIL_WEBHOOK',
+              consentAt: new Date(),
               suppressionReason: `E-mail suprimido por evento "${event}"`,
             },
           });
@@ -146,6 +163,8 @@ export class WebhooksController {
       where: { id: contact.id },
       data: {
         consentStatus: 'OPT_OUT',
+        consentSource: 'EMAIL_UNSUBSCRIBE',
+        consentAt: new Date(),
         suppressionReason: 'Descadastro por link no e-mail',
       },
     });

@@ -374,6 +374,12 @@ export default function WhatsAppPage() {
                 <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
                   A Evolution API com Baileys não é uma integração oficial da Meta. O uso pode violar os termos do WhatsApp e causar bloqueio ou banimento do número. Use apenas contatos com consentimento e respeite pedidos de saída.
                 </div>
+                {connection?.provider === 'EVOLUTION_API' && connection?.evolutionWebhookUrl && (
+                  <div className="p-3.5 rounded-xl bg-[#0B0F14] border border-[#1F2A37] text-xs text-[#9AA7B4] space-y-1">
+                    <p className="font-semibold text-[#E8EDF2]">Opt-out automático configurado</p>
+                    <p>A instância encaminha mensagens recebidas para este endereço; respostas como SAIR e PARAR removem o contato das próximas campanhas.</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[#9AA7B4] mb-1.5">URL base da Evolution API (HTTPS)</label>

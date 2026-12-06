@@ -36,6 +36,8 @@ export default function ContactsPage() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [tagsInput, setTagsInput] = useState('');
+  const [consentStatus, setConsentStatus] = useState<'OPT_IN' | 'PENDING'>('PENDING');
+  const [consentEvidence, setConsentEvidence] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,7 +47,8 @@ export default function ContactsPage() {
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editTagsInput, setEditTagsInput] = useState('');
-  const [editConsentStatus, setEditConsentStatus] = useState<'OPT_IN' | 'OPT_OUT'>('OPT_IN');
+  const [editConsentStatus, setEditConsentStatus] = useState<'OPT_IN' | 'OPT_OUT' | 'PENDING'>('PENDING');
+  const [editConsentEvidence, setEditConsentEvidence] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
 
@@ -88,7 +91,8 @@ export default function ContactsPage() {
       phone,
       email: email || undefined,
       tags,
-      consentStatus: 'OPT_IN',
+      consentStatus,
+      consentEvidence: consentStatus === 'OPT_IN' ? consentEvidence : undefined,
     });
 
     if (!parsed.success) {
@@ -105,6 +109,8 @@ export default function ContactsPage() {
       setPhone('');
       setEmail('');
       setTagsInput('');
+      setConsentStatus('PENDING');
+      setConsentEvidence('');
       setFormError(null);
       fetchContacts();
     } catch (err: any) {
@@ -116,8 +122,12 @@ export default function ContactsPage() {
 
   const handleToggleConsent = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'OPT_IN' ? 'OPT_OUT' : 'OPT_IN';
+    const consentEvidence = newStatus === 'OPT_IN'
+      ? window.prompt('Informe onde está registrado o consentimento deste contato:')
+      : undefined;
+    if (newStatus === 'OPT_IN' && (!consentEvidence || consentEvidence.trim().length < 5)) return;
     try {
-      await api.put(`/contacts/${id}/consent`, { consentStatus: newStatus });
+      await api.put(`/contacts/${id}/consent`, { consentStatus: newStatus, consentEvidence });
       fetchContacts();
     } catch (err: any) {
       alert('Erro ao atualizar consentimento: ' + (err.response?.data?.message || err.message));
@@ -140,13 +150,18 @@ export default function ContactsPage() {
     setEditPhone(sanitizePhoneDigits(contact.phone || ''));
     setEditEmail(contact.email || '');
     setEditTagsInput((contact.tags || []).join(', '));
-    setEditConsentStatus(contact.consentStatus || 'OPT_IN');
+    setEditConsentStatus(contact.consentStatus || 'PENDING');
+    setEditConsentEvidence('');
     setEditError(null);
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingContact) return;
+    if (editConsentStatus === 'OPT_IN' && editingContact.consentStatus !== 'OPT_IN' && editConsentEvidence.trim().length < 5) {
+      setEditError('Descreva onde está registrado o consentimento antes de ativar o opt-in.');
+      return;
+    }
     setEditError(null);
 
     const tags = editTagsInput
@@ -160,6 +175,7 @@ export default function ContactsPage() {
       email: editEmail || null,
       tags,
       consentStatus: editConsentStatus,
+      consentEvidence: editConsentEvidence || undefined,
     });
 
     if (!parsed.success) {
@@ -230,7 +246,11 @@ export default function ContactsPage() {
           </button>
 
           <button
-            onClick={() => setShowAddModal(true)}
+            onClick={() => {
+              setConsentStatus('PENDING');
+              setConsentEvidence('');
+              setShowAddModal(true);
+            }}
             className="zf-accent-bg flex-1 sm:flex-initial px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-2xl hover:opacity-95 text-white text-xs font-black uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
           >
             <UserPlus className="w-4 h-4" />
@@ -269,6 +289,7 @@ export default function ContactsPage() {
             <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
               {contacts.map((c) => {
                 const isOptIn = c.consentStatus === 'OPT_IN';
+                const isPending = c.consentStatus === 'PENDING';
 
                 return (
                   <div key={c.id} className="p-4 space-y-3 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
@@ -326,13 +347,20 @@ export default function ContactsPage() {
                         className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 transition-colors ${
                           isOptIn
                             ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                            : isPending
+                              ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                         }`}
                       >
                         {isOptIn ? (
                           <>
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                             <span>Opt-in Ativo</span>
+                          </>
+                        ) : isPending ? (
+                          <>
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                            <span>Pendente</span>
                           </>
                         ) : (
                           <>
@@ -366,6 +394,7 @@ export default function ContactsPage() {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
                   {contacts.map((c) => {
                     const isOptIn = c.consentStatus === 'OPT_IN';
+                    const isPending = c.consentStatus === 'PENDING';
 
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
@@ -405,6 +434,8 @@ export default function ContactsPage() {
                             className={`text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 transition-colors ${
                               isOptIn
                                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 border border-emerald-200 dark:border-emerald-800'
+                              : isPending
+                                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900 border border-amber-200 dark:border-amber-800'
                                 : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900 border border-rose-200 dark:border-rose-800'
                             }`}
                           >
@@ -412,6 +443,11 @@ export default function ContactsPage() {
                               <>
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                                 <span>Opt-in Ativo</span>
+                              </>
+                            ) : isPending ? (
+                              <>
+                                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                                <span>Pendente</span>
                               </>
                             ) : (
                               <>
@@ -532,6 +568,20 @@ export default function ContactsPage() {
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                  Consentimento para mensagens
+                </label>
+                <select value={consentStatus} onChange={(e) => setConsentStatus(e.target.value as 'OPT_IN' | 'PENDING')} className="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-800 text-slate-900 dark:text-white text-sm">
+                  <option value="PENDING">Ainda não confirmado (recomendado)</option>
+                  <option value="OPT_IN">Autorização documentada pelo meu negócio</option>
+                </select>
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">Só marque como autorizado se houver registro de que a pessoa concordou em receber mensagens.</p>
+                {consentStatus === 'OPT_IN' && (
+                  <input type="text" required minLength={5} maxLength={1000} value={consentEvidence} onChange={(e) => setConsentEvidence(e.target.value)} placeholder="Onde está registrado? Ex.: formulário do dia 12/05" className="mt-2 w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-slate-800 text-slate-900 dark:text-white text-sm" />
+                )}
+              </div>
+
               <div className="flex justify-end gap-3 pt-3">
                 <button
                   type="button"
@@ -644,9 +694,13 @@ export default function ContactsPage() {
                   onChange={(e) => setEditConsentStatus(e.target.value as any)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 >
+                  <option value="PENDING">Pendente (não enviar)</option>
                   <option value="OPT_IN">Opt-In (Autorizado a receber mensagens e e-mails)</option>
                   <option value="OPT_OUT">Opt-Out (Suprimido - Não enviar nada)</option>
                 </select>
+                {editConsentStatus === 'OPT_IN' && editingContact.consentStatus !== 'OPT_IN' && (
+                  <input type="text" required minLength={5} maxLength={1000} value={editConsentEvidence} onChange={(e) => setEditConsentEvidence(e.target.value)} placeholder="Onde está registrado? Ex.: formulário do dia 12/05" className="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm" />
+                )}
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
@@ -706,6 +760,9 @@ export default function ContactsPage() {
             </button>
 
             <form onSubmit={handleImportCsv} className="space-y-4 mt-4">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">
+                Contatos novos importados entram como pendentes e não recebem campanhas até que você confirme e registre a autorização. Não importe listas compradas ou sem consentimento.
+              </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                 Envie uma planilha com cabeçalhos como <code className="font-mono font-bold text-slate-700 dark:text-slate-300">nome</code>,{' '}
                 <code className="font-mono font-bold text-slate-700 dark:text-slate-300">telefone</code>,{' '}

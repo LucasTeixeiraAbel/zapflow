@@ -90,7 +90,7 @@ model Contact {
   phone             String // E.164 sem "+" (ex: 5511999999999)
   email             String?
   tags              String[]            @default([])
-  consentStatus     String              @default("OPT_IN") // OPT_IN, OPT_OUT, PENDING
+  consentStatus     String              @default("PENDING") // OPT_IN, OPT_OUT, PENDING
   consentSource     String?             @default("MANUAL") // MANUAL, CSV_IMPORT, FORM, WHATSAPP_INBOUND
   consentAt         DateTime?           @default(now())
   suppressionReason String?

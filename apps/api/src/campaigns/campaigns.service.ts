@@ -3,6 +3,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma.service';
 import { SendMessageJobData } from './campaigns.processor';
+import { BillingService } from '../billing/billing.service';
 
 export interface CreateCampaignDto {
   name: string;
@@ -20,6 +21,7 @@ export class CampaignsService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue('messages') private readonly messagesQueue: Queue,
+    private readonly billingService: BillingService,
   ) {}
 
   async findAll(tenantId: string) {
@@ -103,6 +105,8 @@ export class CampaignsService {
           : 'Nenhum contato com opt-in ativo encontrado para esta campanha.',
       );
     }
+
+    await this.billingService.assertQuota(tenantId, eligibleContacts.length);
 
     const campaign = await this.prisma.campaign.create({
       data: {

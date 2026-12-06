@@ -49,6 +49,9 @@ export class ContactsService {
     }
 
     const dto = parsed.data;
+    if (dto.consentStatus === 'OPT_IN' && !dto.consentEvidence) {
+      throw new BadRequestException('Descreva onde está registrado o consentimento antes de ativar o opt-in.');
+    }
 
     const contact = await this.prisma.contact.upsert({
       where: {
@@ -61,7 +64,13 @@ export class ContactsService {
         name: dto.name,
         email: dto.email ?? null,
         tags: dto.tags ?? [],
-        consentStatus: dto.consentStatus ?? 'OPT_IN',
+        ...(dto.consentStatus ? { consentStatus: dto.consentStatus } : {}),
+        ...(dto.consentStatus === 'OPT_IN'
+          ? { consentSource: 'MANUAL', consentAt: new Date(), suppressionReason: null }
+          : {}),
+        ...(dto.consentStatus === 'OPT_OUT'
+          ? { consentSource: 'MANUAL', consentAt: new Date(), suppressionReason: 'Marcado como descadastrado no painel' }
+          : {}),
       },
       create: {
         tenantId,
@@ -69,8 +78,9 @@ export class ContactsService {
         phone: dto.phone,
         email: dto.email ?? null,
         tags: dto.tags ?? [],
-        consentStatus: dto.consentStatus ?? 'OPT_IN',
+        consentStatus: dto.consentStatus ?? 'PENDING',
         consentSource: 'MANUAL',
+        consentAt: dto.consentStatus === 'OPT_IN' ? new Date() : null,
       },
     });
 
@@ -80,7 +90,9 @@ export class ContactsService {
         contactId: contact.id,
         status: contact.consentStatus,
         source: 'MANUAL',
-        consentText: 'Cadastro ou atualização manual no painel',
+        consentText: dto.consentStatus === 'OPT_IN'
+          ? dto.consentEvidence!
+          : 'Contato cadastrado manualmente; consentimento ainda não confirmado.',
       },
     });
 
@@ -88,7 +100,7 @@ export class ContactsService {
   }
 
   async update(tenantId: string, id: string, rawDto: unknown) {
-    await this.findOne(tenantId, id);
+    const existing = await this.findOne(tenantId, id);
 
     const parsed = updateContactSchema.safeParse(rawDto);
     if (!parsed.success) {
@@ -97,17 +109,41 @@ export class ContactsService {
     }
 
     const dto = parsed.data;
+    if (dto.consentStatus === 'OPT_IN' && existing.consentStatus !== 'OPT_IN' && !dto.consentEvidence) {
+      throw new BadRequestException('Descreva onde está registrado o consentimento antes de ativar o opt-in.');
+    }
     const updateData: Record<string, unknown> = {};
     if (dto.name !== undefined) updateData.name = dto.name;
     if (dto.phone !== undefined) updateData.phone = dto.phone;
     if (dto.email !== undefined) updateData.email = dto.email;
     if (dto.tags !== undefined) updateData.tags = dto.tags;
-    if (dto.consentStatus !== undefined) updateData.consentStatus = dto.consentStatus;
+    if (dto.consentStatus !== undefined && dto.consentStatus !== existing.consentStatus) {
+      updateData.consentStatus = dto.consentStatus;
+      updateData.consentSource = 'MANUAL';
+      updateData.consentAt = dto.consentStatus === 'PENDING' ? null : new Date();
+      updateData.suppressionReason = dto.consentStatus === 'OPT_OUT' ? 'Marcado como descadastrado no painel' : null;
+    }
 
-    return this.prisma.contact.update({
+    const updated = await this.prisma.contact.update({
       where: { id },
       data: updateData,
     });
+    if (dto.consentStatus !== undefined && dto.consentStatus !== existing.consentStatus) {
+      await this.prisma.consentLog?.create?.({
+        data: {
+          tenantId,
+          contactId: id,
+          status: dto.consentStatus,
+          source: 'MANUAL',
+          consentText: dto.consentStatus === 'OPT_IN'
+            ? dto.consentEvidence
+            : dto.consentStatus === 'OPT_OUT'
+              ? 'Descadastramento registrado pelo operador.'
+              : 'Consentimento redefinido como pendente.',
+        },
+      });
+    }
+    return updated;
   }
 
   async delete(tenantId: string, id: string) {
@@ -143,12 +179,17 @@ export class ContactsService {
     return { contact, consentLogs, exportedAt: new Date().toISOString() };
   }
 
-  async toggleConsent(tenantId: string, id: string, consentStatus: 'OPT_IN' | 'OPT_OUT') {
+  async toggleConsent(tenantId: string, id: string, consentStatus: 'OPT_IN' | 'OPT_OUT', consentEvidence?: string) {
+    if (consentStatus === 'OPT_IN' && (consentEvidence?.trim().length || 0) < 5) {
+      throw new BadRequestException('Descreva onde está registrado o consentimento antes de ativar o opt-in.');
+    }
     await this.findOne(tenantId, id);
     const updated = await this.prisma.contact.update({
       where: { id },
       data: {
         consentStatus,
+        consentSource: 'MANUAL',
+        consentAt: new Date(),
         suppressionReason:
           consentStatus === 'OPT_OUT' ? 'Solicitado pelo usuário / descadastramento' : null,
       },
@@ -159,7 +200,9 @@ export class ContactsService {
         contactId: id,
         status: consentStatus,
         source: 'MANUAL',
-        consentText: 'Alteração de status de consentimento no painel',
+        consentText: consentStatus === 'OPT_IN'
+          ? consentEvidence!.trim()
+          : 'Descadastramento registrado pelo operador.',
       },
     });
     return updated;
@@ -240,8 +283,9 @@ export class ContactsService {
             phone,
             email: record.email ? record.email.trim() : null,
             tags,
-            consentStatus: 'OPT_IN',
+            consentStatus: 'PENDING',
             consentSource: 'CSV_IMPORT',
+            consentAt: null,
           },
         });
         results.imported++;

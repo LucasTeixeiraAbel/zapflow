@@ -75,9 +75,9 @@ export class ContactsController {
   async toggleConsent(
     @CurrentTenant() tenantId: string,
     @Param('id') id: string,
-    @Body('consentStatus') consentStatus: 'OPT_IN' | 'OPT_OUT',
+    @Body() body: { consentStatus: 'OPT_IN' | 'OPT_OUT'; consentEvidence?: string },
   ) {
-    return this.contactsService.toggleConsent(tenantId, id, consentStatus);
+    return this.contactsService.toggleConsent(tenantId, id, body.consentStatus, body.consentEvidence);
   }
 
   @Post('import')

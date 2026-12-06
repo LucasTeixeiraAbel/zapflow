@@ -48,10 +48,16 @@ O arquivo `.env.example` lista as variáveis usadas localmente. Em produção:
 
 - Defina `JWT_SECRET` e `ENCRYPTION_KEY` como valores aleatórios distintos, com pelo menos 32 caracteres.
 - Configure `API_SERVER_URL` no ambiente do painel (Vercel) e `API_PUBLIC_URL` na API.
+- Para a Evolution API, mantenha `API_PUBLIC_URL` apontando para a API pÃºblica via HTTPS; o ZapFlow registra automaticamente o webhook de mensagens recebidas.
+- Configure `ASAAS_WEBHOOK_TOKEN` no Asaas e na API antes de habilitar cobranÃ§a. O token Ã© obrigatÃ³rio para aceitar eventos.
 - Para webhooks do WhatsApp, configure `META_WEBHOOK_VERIFY_TOKEN` e `META_APP_SECRET`.
 - Para webhooks transacionais do Brevo, configure `EMAIL_WEBHOOK_TOKEN` e o mesmo token como Bearer na configuração do webhook.
 
 Nunca publique valores reais dessas variáveis. A API rejeita webhooks sem autenticação; eventos do Brevo só alteram consentimento quando incluem os metadados de tenant e contato emitidos pelo ZapFlow.
+
+### Atualização do banco
+
+Após implantar uma versão com alterações no schema, execute `pnpm --filter @zapflow/api exec prisma db push` com o `DATABASE_URL` do ambiente correto. Na primeira atualização desta versão, execute uma vez `node apps/api/prisma/scripts/backfill-unverified-consent.js` a partir da raiz do repositório. O script move para revisão os opt-ins antigos sem evidência registrada; eles ficam fora das campanhas até confirmação manual.
 
 ## Verificações
 

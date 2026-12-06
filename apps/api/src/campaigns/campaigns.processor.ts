@@ -94,6 +94,15 @@ export class CampaignsProcessor extends WorkerHost {
         const safeBody =
           messageBody ||
           'Temos uma novidade preparada para você. Responda este e-mail se quiser saber mais.';
+        const escapeHtml = (value: string) => value
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+        const escapedSubject = escapeHtml(emailSubject || 'Comunicado');
+        const escapedName = escapeHtml(contactName);
+        const escapedBody = escapeHtml(safeBody).replace(/\r?\n/g, '<br>');
 
         sendResult = await this.emailService.sendEmail(tenantId, {
           toEmail: targetEmail,
@@ -102,9 +111,9 @@ export class CampaignsProcessor extends WorkerHost {
           contactId,
           htmlContent: `
             <div style="font-family: Arial, sans-serif; padding: 24px; color: #1e293b; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #059669; margin-top: 0;">${emailSubject || 'Comunicado'}</h2>
-              <p>Olá, <strong>${contactName}</strong>!</p>
-              <p>${safeBody}</p>
+              <h2 style="color: #059669; margin-top: 0;">${escapedSubject}</h2>
+              <p>Olá, <strong>${escapedName}</strong>!</p>
+              <p>${escapedBody}</p>
             </div>
           `,
         });

@@ -113,6 +113,10 @@ export class WhatsappService {
       evolutionBaseUrl: connection.evolutionBaseUrl,
       evolutionInstance: connection.evolutionInstance,
       hasEvolutionApiKey: Boolean(connection.evolutionApiKeyEncrypted),
+      evolutionWebhookUrl:
+        connection.provider === 'EVOLUTION_API' && connection.evolutionInstance && process.env.API_PUBLIC_URL && process.env.ENCRYPTION_KEY
+          ? this.getEvolutionWebhookUrl(connection.tenantId, connection.evolutionInstance)
+          : undefined,
       createdAt: connection.createdAt,
       updatedAt: connection.updatedAt,
     };
@@ -159,10 +163,11 @@ export class WhatsappService {
       );
     }
 
+    const current = await this.prisma.whatsAppConnection.findFirst({ where: { tenantId } });
+
     if (dto.provider === 'CLOUD_API') {
-      const existing = await this.prisma.whatsAppConnection.findFirst({ where: { tenantId } });
-      const hasToken = Boolean(dto.accessToken?.trim() || existing?.accessTokenEncrypted);
-      const hasPhoneId = Boolean(dto.phoneNumberId?.trim() || existing?.phoneNumberId);
+      const hasToken = Boolean(dto.accessToken?.trim() || current?.accessTokenEncrypted);
+      const hasPhoneId = Boolean(dto.phoneNumberId?.trim() || current?.phoneNumberId);
       if (!hasToken || !hasPhoneId) {
         throw new BadRequestException(
           'Para usar a WhatsApp Cloud API oficial, informe o Phone Number ID e o Access Token.',
@@ -171,17 +176,23 @@ export class WhatsappService {
     }
 
     if (dto.provider === 'EVOLUTION_API') {
-      const existing = await this.prisma.whatsAppConnection.findFirst({ where: { tenantId } });
-      const baseUrl = dto.evolutionBaseUrl?.trim() || existing?.evolutionBaseUrl;
-      const instance = dto.evolutionInstance?.trim() || existing?.evolutionInstance;
-      const hasApiKey = Boolean(dto.evolutionApiKey?.trim() || existing?.evolutionApiKeyEncrypted);
+      const baseUrl = dto.evolutionBaseUrl?.trim() || current?.evolutionBaseUrl;
+      const instance = dto.evolutionInstance?.trim() || current?.evolutionInstance;
+      const apiKey = dto.evolutionApiKey?.trim() || decryptSecret(current?.evolutionApiKeyEncrypted);
+      const hasApiKey = Boolean(apiKey);
       if (!baseUrl || !instance || !hasApiKey) {
         throw new BadRequestException('Informe URL base, nome da instância e chave da Evolution API.');
       }
       this.validateEvolutionBaseUrl(baseUrl);
+      const duplicate = await this.prisma.whatsAppConnection.findFirst({
+        where: { provider: 'EVOLUTION_API', evolutionInstance: instance, tenantId: { not: tenantId } },
+        select: { id: true },
+      });
+      if (duplicate) throw new BadRequestException('Esta instância Evolution já está vinculada a outra organização.');
+      await this.configureEvolutionWebhook(tenantId, instance, baseUrl, apiKey);
     }
 
-    const existing = await this.getConnection(tenantId);
+    const existing = current ? this.sanitizeConnection(current) : await this.getConnection(tenantId);
     const encryptedToken =
       dto.accessToken && dto.accessToken.trim().length > 0
         ? encryptSecret(dto.accessToken.trim())
@@ -328,6 +339,51 @@ export class WhatsappService {
       throw new BadRequestException('A URL da Evolution API deve usar HTTPS e um host público.');
     }
     return url;
+  }
+
+  private getEvolutionWebhookUrl(tenantId: string, instance: string): string {
+    const apiUrl = process.env.API_PUBLIC_URL?.replace(/\/+$/, '');
+    const signingKey = process.env.ENCRYPTION_KEY;
+    if (!apiUrl || !signingKey) {
+      throw new BadRequestException('Configure API_PUBLIC_URL e ENCRYPTION_KEY para ativar o webhook Evolution.');
+    }
+    const base = new URL(apiUrl);
+    if (process.env.NODE_ENV === 'production' && base.protocol !== 'https:') {
+      throw new BadRequestException('API_PUBLIC_URL deve usar HTTPS em produção.');
+    }
+    const signature = createHmac('sha256', signingKey).update(`${tenantId}:${instance}`).digest('hex');
+    return `${apiUrl}/webhooks/evolution/${encodeURIComponent(tenantId)}/${encodeURIComponent(instance)}/${signature}`;
+  }
+
+  private async configureEvolutionWebhook(
+    tenantId: string,
+    instance: string,
+    baseUrl: string,
+    apiKey: string,
+  ) {
+    const webhookUrl = this.getEvolutionWebhookUrl(tenantId, instance);
+    const base = this.validateEvolutionBaseUrl(baseUrl).toString().replace(/\/$/, '');
+    try {
+      const response = await fetch(`${base}/webhook/set/${encodeURIComponent(instance)}`, {
+        method: 'POST',
+        headers: { apikey: apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: true,
+          url: webhookUrl,
+          webhookByEvents: false,
+          webhookBase64: false,
+          events: ['MESSAGES_UPSERT'],
+        }),
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error',
+      });
+      if (!response.ok) {
+        throw new BadRequestException(`Evolution API não aceitou o webhook (HTTP ${response.status}).`);
+      }
+    } catch (error) {
+      if (error instanceof BadRequestException) throw error;
+      throw new BadRequestException('Não foi possível configurar o webhook de opt-out na Evolution API.');
+    }
   }
 
   async testEvolutionConnection(tenantId: string) {
@@ -508,6 +564,71 @@ export class WhatsappService {
     return timingSafeEqual(providedBuf, expectedBuf);
   }
 
+  verifyEvolutionWebhookSignature(tenantId: string, instance: string, signature: string): boolean {
+    const key = process.env.ENCRYPTION_KEY;
+    if (!key || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+    const expected = createHmac('sha256', key).update(`${tenantId}:${instance}`).digest();
+    const provided = Buffer.from(signature, 'hex');
+    return provided.length === expected.length && timingSafeEqual(provided, expected);
+  }
+
+  async processEvolutionWebhook(tenantId: string, instance: string, body: any) {
+    const connection = await this.prisma.whatsAppConnection.findFirst({
+      where: { tenantId, provider: 'EVOLUTION_API', evolutionInstance: instance },
+      select: { id: true },
+    });
+    if (!connection) return { received: true, ignored: true };
+    if (body?.instance && body.instance !== instance) return { received: true, ignored: true };
+
+    const event = String(body?.event || '').toUpperCase().replace(/[.\-\s]/g, '_').replace(/[^A-Z_]/g, '');
+    if (event && event !== 'MESSAGES_UPSERT') return { received: true, ignored: true };
+    const message = body?.data;
+    const key = message?.key || {};
+    if (!message || key.fromMe === true) return { received: true, ignored: true };
+
+    const remoteJid = String(key.remoteJidAlt || key.remoteJid || '');
+    if (!remoteJid || remoteJid.includes('@g.us') || remoteJid === 'status@broadcast') {
+      return { received: true, ignored: true };
+    }
+    const phone = normalizeBrPhone(remoteJid.split('@')[0].split(':')[0]);
+    const text = String(
+      message.message?.conversation ||
+      message.message?.extendedTextMessage?.text ||
+      message.message?.buttonsResponseMessage?.selectedButtonId ||
+      message.message?.listResponseMessage?.singleSelectReply?.selectedRowId ||
+      '',
+    ).trim().toUpperCase();
+    if (!phone || !OPT_OUT_KEYWORDS.has(text)) return { received: true, ignored: true };
+
+    const contact = await this.prisma.contact.findFirst({
+      where: { tenantId, phone: { in: [phone, `+${phone}`] } },
+      select: { id: true, consentStatus: true },
+    });
+    if (!contact || contact.consentStatus === 'OPT_OUT') return { received: true, ignored: true };
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.contact.update({
+        where: { id: contact.id },
+        data: {
+          consentStatus: 'OPT_OUT',
+          consentSource: 'WHATSAPP_INBOUND',
+          consentAt: new Date(),
+          suppressionReason: `Opt-out via Evolution (${text})`,
+        },
+      });
+      await tx.consentLog.create({
+        data: {
+          tenantId,
+          contactId: contact.id,
+          status: 'OPT_OUT',
+          source: 'WHATSAPP_INBOUND',
+          consentText: text,
+        },
+      });
+    });
+    return { received: true, processed: true };
+  }
+
   async processMetaWebhook(body: any) {
     await this.prisma.webhookLog.create({
       data: {
@@ -592,6 +713,8 @@ export class WhatsappService {
             where: { id: contact.id },
             data: {
               consentStatus: 'OPT_OUT',
+              consentSource: 'WHATSAPP_INBOUND',
+              consentAt: new Date(),
               suppressionReason: `Opt-out via WhatsApp (${text})`,
             },
           });
