@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import {
   Send,
@@ -29,12 +29,16 @@ export default function CampaignsPage() {
 
   // Form states
   const [name, setName] = useState('');
-  const [channel, setChannel] = useState<'WHATSAPP' | 'EMAIL'>('WHATSAPP');
+  const [channel, setChannel] = useState<'WHATSAPP' | 'WHATSAPP_ASSISTED' | 'EMAIL'>('WHATSAPP');
   const [emailSubject, setEmailSubject] = useState('');
+  const [messageBody, setMessageBody] = useState(
+    'Olá {{nome}}! Tudo bem? Passando para avisar uma novidade especial aqui do nosso negócio.',
+  );
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [creating, setCreating] = useState(false);
+  const [markingId, setMarkingId] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const [campRes, templRes, contRes] = await Promise.all([
         api.get('/campaigns'),
@@ -52,13 +56,13 @@ export default function CampaignsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedTemplate]);
 
   useEffect(() => {
     fetchData();
     const interval = setInterval(fetchData, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchData]);
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,8 +72,14 @@ export default function CampaignsPage() {
       await api.post('/campaigns', {
         name,
         channel,
-        emailSubject: channel === 'EMAIL' ? (emailSubject || 'Novidades e Ofertas Exclusivas ZapFlow') : undefined,
-        templateName: channel === 'EMAIL' ? 'email_promocional' : selectedTemplate,
+        emailSubject: channel === 'EMAIL' ? (emailSubject || 'Novidades ZapFlow') : undefined,
+        messageBody: channel === 'WHATSAPP_ASSISTED' ? messageBody : undefined,
+        templateName:
+          channel === 'EMAIL'
+            ? 'email_promocional'
+            : channel === 'WHATSAPP_ASSISTED'
+            ? 'whatsapp_assistido'
+            : selectedTemplate,
       });
 
       setShowCreateModal(false);
@@ -90,6 +100,30 @@ export default function CampaignsPage() {
     } catch (err: any) {
       alert('Erro ao buscar detalhes da campanha: ' + err.message);
     }
+  };
+
+  const handleMarkAssistedSent = async (campaignId: string, recipientId: string) => {
+    setMarkingId(recipientId);
+    try {
+      await api.post(`/campaigns/${campaignId}/recipients/${recipientId}/mark-sent`);
+      const res = await api.get(`/campaigns/${campaignId}`);
+      setSelectedCampaign(res.data);
+      fetchData();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Erro ao marcar como enviado.');
+    } finally {
+      setMarkingId(null);
+    }
+  };
+
+  const buildWaMeUrl = (phone: string, contactName: string, bodyTemplate?: string) => {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const normalized = digits.startsWith('55') ? digits : `55${digits}`;
+    const rawText =
+      bodyTemplate ||
+      'Olá {{nome}}! Tudo bem? Passando para falar com você.';
+    const text = rawText.replace(/\{\{\s*nome\s*\}\}/gi, contactName || 'Cliente');
+    return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
   };
 
   const activeTemplate = templates.find((t) => t.id === selectedTemplate);
@@ -113,7 +147,10 @@ export default function CampaignsPage() {
             Campanhas & Disparos
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Transmissões em massa, entregabilidade e estatísticas de engajamento.
+            Organize campanhas e revise o público antes de iniciar.
+          </p>
+          <p className="mt-2 text-xs text-amber-700 dark:text-amber-300" role="status">
+            O modo simulado não envia mensagens reais. Confirme canal, consentimento e destinatários antes de qualquer envio.
           </p>
         </div>
 
@@ -167,6 +204,11 @@ export default function CampaignsPage() {
                           <>
                             <Mail className="w-3 h-3" />
                             <span>E-mail</span>
+                          </>
+                        ) : c.channel === 'WHATSAPP_ASSISTED' ? (
+                          <>
+                            <Smartphone className="w-3 h-3" />
+                            <span>WhatsApp Assistido</span>
                           </>
                         ) : (
                           <>
@@ -277,7 +319,7 @@ export default function CampaignsPage() {
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-2">
                   Canal de Transmissão
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setChannel('WHATSAPP')}
@@ -291,8 +333,26 @@ export default function CampaignsPage() {
                       <Smartphone className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold">WhatsApp</p>
-                      <p className="text-[10px] text-slate-400">Taxa de abertura 98%</p>
+                      <p className="text-xs font-bold">WhatsApp API</p>
+                      <p className="text-[10px] text-slate-400">Automático / Simulado</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setChannel('WHATSAPP_ASSISTED')}
+                    className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all text-left ${
+                      channel === 'WHATSAPP_ASSISTED'
+                        ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20'
+                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className={`p-2 rounded-lg ${channel === 'WHATSAPP_ASSISTED' ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
+                      <Send className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold">WhatsApp assistido</p>
+                      <p className="text-[10px] text-slate-400">1 clique via wa.me</p>
                     </div>
                   </button>
 
@@ -309,8 +369,8 @@ export default function CampaignsPage() {
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold">E-mail (Brevo)</p>
-                      <p className="text-[10px] text-slate-400">300 disparos/dia free</p>
+                      <p className="text-xs font-bold">E-mail</p>
+                      <p className="text-[10px] text-slate-400">Brevo / Simulado</p>
                     </div>
                   </button>
                 </div>
@@ -364,6 +424,66 @@ export default function CampaignsPage() {
                     </div>
                   </div>
                 </>
+              ) : channel === 'WHATSAPP_ASSISTED' ? (
+                <div className="space-y-3">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300">
+                    <strong>Envio manual pelo seu WhatsApp:</strong> abrimos uma conversa com o texto preenchido; você revisa e envia. Use apenas contatos com autorização e siga as regras do WhatsApp. O envio assistido não automatiza nem garante a entrega.
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                      Modelos prontos por segmento
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMessageBody(
+                            'Olá {{nome}}! Faz um tempinho que você não passa aqui na barbearia. Quer agendar um horário essa semana?',
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-semibold hover:border-emerald-500"
+                      >
+                        Barbearia / Salão
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMessageBody(
+                            'Olá {{nome}}! Passando para saber se ficou alguma dúvida sobre o orçamento que enviamos.',
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-semibold hover:border-emerald-500"
+                      >
+                        Orçamento
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMessageBody(
+                            'Olá {{nome}}! Chegou novidade na loja esta semana. Se quiser ver as opções, me responda por aqui!',
+                          )
+                        }
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-semibold hover:border-emerald-500"
+                      >
+                        Loja / Promoção
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
+                      Mensagem (use {'{{nome}}'} para personalizar)
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={messageBody}
+                      onChange={(e) => setMessageBody(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
               ) : (
                 <>
                   <div>
@@ -493,6 +613,9 @@ export default function CampaignsPage() {
                   <tr>
                     <th className="py-2 px-3">Destinatário</th>
                     <th className="py-2 px-3">Status</th>
+                    {selectedCampaign.channel === 'WHATSAPP_ASSISTED' && (
+                      <th className="py-2 px-3 text-right">Envio Manual</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
@@ -519,6 +642,32 @@ export default function CampaignsPage() {
                           {r.status}
                         </span>
                       </td>
+                      {selectedCampaign.channel === 'WHATSAPP_ASSISTED' && (
+                        <td className="py-2.5 px-3 text-right">
+                          {r.status === 'PENDING' ? (
+                            <div className="inline-flex items-center gap-2 justify-end">
+                              <a
+                                href={buildWaMeUrl(r.phone, r.contactName, selectedCampaign.messageBody)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-2.5 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-[#04130A] font-bold text-[11px]"
+                              >
+                                Abrir WhatsApp
+                              </a>
+                              <button
+                                type="button"
+                                disabled={markingId === r.id}
+                                onClick={() => handleMarkAssistedSent(selectedCampaign.id, r.id)}
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-white/15 text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-white/10 disabled:opacity-50"
+                              >
+                                {markingId === r.id ? 'Salvando...' : 'Marcar enviado'}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-emerald-500 font-semibold">Concluído</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

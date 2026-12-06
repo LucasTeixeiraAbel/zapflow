@@ -78,11 +78,11 @@ export default function HomePage() {
               </div>
 
               <h1 className="font-display font-bold text-3xl sm:text-5xl leading-[1.12] tracking-tight text-[#E8EDF2]">
-                Traga seus clientes de volta com mensagens no WhatsApp e e-mail.
+                Organize campanhas para trazer seus clientes de volta.
               </h1>
 
               <p className="text-base sm:text-lg text-[#9AA7B4] leading-relaxed">
-                Importe seus contatos, escreva a mensagem e acompanhe quem recebeu. Sem planilha solta, sem complicação.
+                Importe contatos autorizados, prepare suas mensagens e acompanhe campanhas simuladas ou conectadas.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
@@ -104,11 +104,11 @@ export default function HomePage() {
               <div className="space-y-1.5 pt-1">
                 <p className="text-sm text-[#9AA7B4] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#25D366] shrink-0" strokeWidth={1.8} />
-                  <span>Teste no modo simulado, sem enviar de verdade.</span>
+                  <span>Teste no modo simulado, sem enviar mensagens reais.</span>
                 </p>
                 <p className="text-xs text-[#9AA7B4]/80 flex items-center gap-2">
                   <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.8} />
-                  <span>Em desenvolvimento: envios reais dependem de configuração da conta oficial.</span>
+                  <span>Envios automáticos dependem da configuração e validação dos provedores oficiais.</span>
                 </p>
               </div>
             </div>
@@ -208,10 +208,10 @@ export default function HomePage() {
                   <Send className="w-5 h-5" strokeWidth={1.8} />
                 </div>
                 <h3 className="font-display font-bold text-lg text-[#E8EDF2]">
-                  Envie por WhatsApp ou e-mail
+                  Organize campanhas por canal
                 </h3>
                 <p className="text-sm text-[#9AA7B4] leading-relaxed">
-                  As mensagens entram em fila organizada e são enviadas com ritmo controlado para evitar bagunça.
+                  Teste em modo simulado ou use o envio assistido pelo WhatsApp. Envios automáticos dependem da integração oficial configurada.
                 </p>
               </div>
 
@@ -223,7 +223,7 @@ export default function HomePage() {
                   Acompanhe os resultados
                 </h3>
                 <p className="text-sm text-[#9AA7B4] leading-relaxed">
-                  Veja quem recebeu e respondeu. Quem pede para sair não recebe mais mensagens.
+                  Acompanhe os resultados informados pelo provedor. No modo simulado, os status são apenas demonstração.
                 </p>
               </div>
             </div>
@@ -248,10 +248,10 @@ export default function HomePage() {
                   <Plug className="w-5 h-5 text-[#9AA7B4]" strokeWidth={1.8} />
                 </div>
                 <h3 className="font-display font-bold text-lg text-[#E8EDF2]">
-                  Conecte seu canal
+                  Configure ou simule um canal
                 </h3>
                 <p className="text-sm text-[#9AA7B4] leading-relaxed">
-                  Escolha testar no modo simulado ou conecte seu canal de WhatsApp ou e-mail nas configurações.
+                  Comece pelo modo simulado. Para envio automático, configure e valide as credenciais do provedor.
                 </p>
               </div>
 
@@ -278,10 +278,10 @@ export default function HomePage() {
                   <MessageSquare className="w-5 h-5 text-[#9AA7B4]" strokeWidth={1.8} />
                 </div>
                 <h3 className="font-display font-bold text-lg text-[#E8EDF2]">
-                  Envie e acompanhe
+                  Revise e acompanhe
                 </h3>
                 <p className="text-sm text-[#9AA7B4] leading-relaxed">
-                  Crie sua campanha, dispare para os contatos autorizados e acompanhe o status no painel.
+                  Revise os contatos com consentimento antes de iniciar. Os status simulados não representam entrega real.
                 </p>
               </div>
             </div>

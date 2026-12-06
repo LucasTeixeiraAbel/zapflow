@@ -113,10 +113,10 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="font-display text-lg font-bold text-[#E8EDF2] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#25D366]" strokeWidth={1.8} />
-              6. Cookies e armazenamento local
+              6. Sessão e armazenamento
             </h2>
             <p>
-              O ZapFlow utiliza armazenamento local do navegador (localStorage) estritamente necessário para manter a sessão autenticada (token JWT) e preferências de interface (como tema visual). Não utilizamos cookies de rastreamento publicitário de terceiros.
+              O token JWT da sessão é mantido em cookie HttpOnly, Secure em produção e com política SameSite=Lax, e não fica acessível ao JavaScript do navegador. Preferências de interface podem permanecer salvas no navegador. Não utilizamos cookies de rastreamento publicitário de terceiros.
             </p>
           </section>
 

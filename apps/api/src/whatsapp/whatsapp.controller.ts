@@ -78,8 +78,8 @@ export class WhatsappController {
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    const expectedToken = process.env.META_WEBHOOK_VERIFY_TOKEN || 'zapflow_verify_token_2026';
-    if (mode === 'subscribe' && token === expectedToken) {
+    const expectedToken = process.env.META_WEBHOOK_VERIFY_TOKEN;
+    if (expectedToken && mode === 'subscribe' && token === expectedToken) {
       return challenge;
     }
     throw new ForbiddenException('Token de verificação inválido');

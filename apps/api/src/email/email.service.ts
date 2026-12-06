@@ -88,7 +88,10 @@ export class EmailService {
 
   buildUnsubscribeUrl(contactId: string): string {
     const apiBase = process.env.API_PUBLIC_URL || 'http://localhost:3000';
-    const secret = process.env.JWT_SECRET || 'zapflow-dev-fallback-key-change-in-prod';
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error('JWT_SECRET deve estar configurada para gerar links de descadastro.');
+    }
     const sig = createHmac('sha256', secret).update(contactId).digest('hex');
     return `${apiBase}/webhooks/unsubscribe?contactId=${encodeURIComponent(contactId)}&sig=${sig}`;
   }
@@ -101,7 +104,7 @@ export class EmailService {
     if (!connection || connection.provider === 'SIMULATED') {
       return this.sendSimulated(payload);
     }
-    return this.sendBrevo(connection, payload);
+    return this.sendBrevo(tenantId, connection, payload);
   }
 
   private async sendSimulated(payload: SendEmailPayload): Promise<EmailSendResult> {
@@ -116,7 +119,11 @@ export class EmailService {
     };
   }
 
-  private async sendBrevo(connection: any, payload: SendEmailPayload): Promise<EmailSendResult> {
+  private async sendBrevo(
+    tenantId: string,
+    connection: any,
+    payload: SendEmailPayload,
+  ): Promise<EmailSendResult> {
     const apiKey = decryptSecret(connection.apiKeyEncrypted);
     if (!apiKey) {
       throw new BadRequestException('Chave de API do Brevo não configurada');
@@ -149,6 +156,7 @@ export class EmailService {
                 headers: {
                   'List-Unsubscribe': `<${unsubscribeUrl}>`,
                   'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+                  'X-Mailin-custom': `zapflowTenantId=${tenantId}|zapflowContactId=${payload.contactId}`,
                 },
               }
             : {}),

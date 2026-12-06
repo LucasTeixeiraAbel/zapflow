@@ -13,7 +13,13 @@ import { JwtStrategy } from './jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET', 'zapflow_secret_key_change_in_production_2026'),
+        secret: (() => {
+          const secret = config.get<string>('JWT_SECRET');
+          if (!secret && process.env.NODE_ENV === 'production') {
+            throw new Error('JWT_SECRET deve estar configurada em produção.');
+          }
+          return secret || 'zapflow-local-development-only';
+        })(),
         signOptions: { expiresIn: '7d' },
       }),
     }),

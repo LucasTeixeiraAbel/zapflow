@@ -92,7 +92,7 @@ export default function DashboardPage() {
             Painel Geral de Campanhas
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Entregabilidade, leituras e status dos canais com telemetria em tempo real.
+            Acompanhe campanhas e contatos. Os resultados dependem do canal configurado.
           </p>
         </div>
 
@@ -120,6 +120,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {whatsapp.provider === 'SIMULATED' && (
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 text-sm text-amber-900 dark:text-amber-200" role="status">
+          <strong>Modo simulado ativo.</strong> Os envios e indicadores deste canal são demonstrações; nenhuma mensagem real é enviada.
+          <Link href="/whatsapp" className="ml-1 font-semibold underline underline-offset-2">Configurar canal</Link>
+        </div>
+      )}
+
       {/* Banner de Status da Conexão WhatsApp / Canais (Luxury Glass Card) */}
       <div className="relative overflow-hidden rounded-3xl p-5 sm:p-6 bg-white/70 dark:bg-black/40 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_10px_40px_rgba(168,85,247,0.06)] dark:shadow-[0_0_40px_rgba(168,85,247,0.12)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="zf-accent-bg absolute top-0 left-0 right-0 h-1 opacity-80" />
@@ -140,12 +147,18 @@ export default function DashboardPage() {
                   : 'Meta Cloud API'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
-              <span>Qualidade da Linha:</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold uppercase">
-                {whatsapp.qualityRating} (Excelente - Risco Baixo)
-              </span>
-            </p>
+            {whatsapp.provider === 'SIMULATED' ? (
+              <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                Canal de demonstração; qualidade e entrega reais não estão disponíveis.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
+                <span>Qualidade da linha:</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-extrabold uppercase">
+                  {whatsapp.qualityRating}
+                </span>
+              </p>
+            )}
           </div>
         </div>
 

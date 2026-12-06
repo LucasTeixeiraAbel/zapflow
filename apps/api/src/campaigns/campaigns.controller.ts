@@ -42,6 +42,15 @@ export class CampaignsController {
     return this.campaignsService.create(tenantId, dto);
   }
 
+  @Post(':id/recipients/:recipientId/mark-sent')
+  async markRecipientSent(
+    @CurrentTenant() tenantId: string,
+    @Param('id') id: string,
+    @Param('recipientId') recipientId: string,
+  ) {
+    return this.campaignsService.markRecipientSent(tenantId, id, recipientId);
+  }
+
   @Post(':id/pause')
   async pause(
     @CurrentTenant() tenantId: string,

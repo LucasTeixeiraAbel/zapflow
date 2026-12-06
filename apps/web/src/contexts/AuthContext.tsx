@@ -18,16 +18,14 @@ export interface Tenant {
 interface AuthContextType {
   user: User | null;
   tenant: Tenant | null;
-  token: string | null;
   isLoading: boolean;
-  login: (token: string, user: User, tenant: Tenant) => void;
+  login: (user: User, tenant: Tenant) => void;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   tenant: null,
-  token: null,
   isLoading: true,
   login: () => {},
   logout: () => {},
@@ -36,47 +34,45 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [tenant, setTenant] = useState<Tenant | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('zapflow_token');
-    const storedUser = localStorage.getItem('zapflow_user');
-    const storedTenant = localStorage.getItem('zapflow_tenant');
-
-    if (storedToken && storedUser && storedTenant) {
-      try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-        setTenant(JSON.parse(storedTenant));
-      } catch (e) {
-        localStorage.clear();
-      }
-    }
-    setIsLoading(false);
+    localStorage.removeItem('zapflow_token');
+    sessionStorage.removeItem('zapflow_token');
+    api.get('/auth/me')
+      .then(({ data }) => {
+        setUser(data.user);
+        setTenant(data.tenant);
+        sessionStorage.setItem('zapflow_user', JSON.stringify(data.user));
+        sessionStorage.setItem('zapflow_tenant', JSON.stringify(data.tenant));
+      })
+      .catch(() => {
+        sessionStorage.removeItem('zapflow_user');
+        sessionStorage.removeItem('zapflow_tenant');
+        setUser(null);
+        setTenant(null);
+      })
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const login = (newToken: string, newUser: User, newTenant: Tenant) => {
-    localStorage.setItem('zapflow_token', newToken);
-    localStorage.setItem('zapflow_user', JSON.stringify(newUser));
-    localStorage.setItem('zapflow_tenant', JSON.stringify(newTenant));
-    setToken(newToken);
+  const login = (newUser: User, newTenant: Tenant) => {
+    sessionStorage.setItem('zapflow_user', JSON.stringify(newUser));
+    sessionStorage.setItem('zapflow_tenant', JSON.stringify(newTenant));
     setUser(newUser);
     setTenant(newTenant);
   };
 
-  const logout = () => {
-    localStorage.removeItem('zapflow_token');
-    localStorage.removeItem('zapflow_user');
-    localStorage.removeItem('zapflow_tenant');
-    setToken(null);
+  const logout = async () => {
+    sessionStorage.removeItem('zapflow_user');
+    sessionStorage.removeItem('zapflow_tenant');
     setUser(null);
     setTenant(null);
+    await api.post('/auth/logout').catch(() => undefined);
     window.location.href = '/login';
   };
 
   return (
-    <AuthContext.Provider value={{ user, tenant, token, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, tenant, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

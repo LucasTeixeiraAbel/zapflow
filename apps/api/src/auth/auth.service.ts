@@ -191,9 +191,14 @@ export class AuthService {
       },
     });
 
+    const membership = await this.prisma.membership.findFirst({
+      where: { userId, tenantId },
+      select: { role: true },
+    });
+
     return {
       user,
-      tenant,
+      tenant: tenant ? { ...tenant, role: membership?.role || 'MEMBER' } : null,
     };
   }
 

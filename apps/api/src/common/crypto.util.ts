@@ -3,11 +3,13 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypt
 const ALGORITHM = 'aes-256-gcm';
 
 function getEncryptionKey(): Buffer {
-  const secret =
-    process.env.ENCRYPTION_KEY ||
-    process.env.JWT_SECRET ||
-    'zapflow-dev-fallback-key-change-in-prod';
-  return createHash('sha256').update(secret).digest();
+  const secret = process.env.ENCRYPTION_KEY || process.env.JWT_SECRET;
+  if (!secret && process.env.NODE_ENV === 'production') {
+    throw new Error('ENCRYPTION_KEY deve estar configurada em produção.');
+  }
+  return createHash('sha256')
+    .update(secret || 'zapflow-local-development-only')
+    .digest();
 }
 
 export function encryptSecret(plainText: string): string {

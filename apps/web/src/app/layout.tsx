@@ -19,18 +19,19 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://zapflow-sage-eta.vercel.app'),
   title: {
     default: 'ZapFlow — Mensagens no WhatsApp e e-mail para pequenos negócios',
     template: '%s | ZapFlow',
   },
   description:
-    'Importe seus contatos, escreva a mensagem e acompanhe quem recebeu no WhatsApp e e-mail. Teste no modo simulado sem enviar de verdade.',
+    'Organize contatos e campanhas para pequenos negócios. Teste o fluxo simulado sem enviar mensagens reais.',
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
     title: 'ZapFlow — Mensagens no WhatsApp e e-mail para pequenos negócios',
     description:
-      'Traga seus clientes de volta com mensagens no WhatsApp e e-mail. Sem planilha solta, sem complicação.',
+      'Organize seus contatos e campanhas. O modo simulado não envia mensagens reais.',
     siteName: 'ZapFlow',
   },
 };

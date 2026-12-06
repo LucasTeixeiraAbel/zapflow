@@ -1,62 +1,59 @@
 # ZapFlow
 
-Plataforma SaaS de campanhas de **WhatsApp e e-mail** para **pequenos negócios brasileiros** (barbearias e salões, prestadores de serviço e lojas).
+Plataforma em desenvolvimento para pequenos negócios brasileiros organizarem contatos e campanhas de WhatsApp e e-mail.
 
-> **Status atual:** Em desenvolvimento ativo. Possui modo simulado funcional para testes sem envio real e integrações em evolução para operação comercial (WhatsApp Cloud API oficial da Meta e envio de e-mail via Brevo).
->
-> **Demo publicada (Web):** https://zapflow-sage-eta.vercel.app/
+**Demo:** https://zapflow-sage-eta.vercel.app/
+**Estado:** o modo simulado permite experimentar o fluxo sem enviar mensagens reais. O envio assistido abre uma conversa no WhatsApp para revisão e envio manual. Envios automáticos dependem das integrações oficiais e da configuração de cada canal.
 
-## Estrutura do repositório
+## Aplicações
 
-```text
-zapflow/
-├── apps/
-│   ├── web/        # Next.js 14 + React + Tailwind CSS
-│   ├── api/        # NestJS + Prisma ORM + BullMQ
-│   └── worker/     # Worker BullMQ dedicado (filas de envio)
-├── packages/
-│   └── shared/     # Schemas Zod, normalização de telefone BR e tipos compartilhados
-├── docs/           # Arquitetura, ERD, contratos e backlog inicial
-├── scripts/        # Scripts auxiliares de desenvolvimento no Windows
-└── docker-compose.yml
+- `apps/web`: painel Next.js, React e Tailwind CSS.
+- `apps/api`: API NestJS, Prisma e filas BullMQ.
+- `apps/worker`: processamento assíncrono das campanhas.
+- `packages/shared`: tipos, schemas e utilitários compartilhados.
+- `docs`: arquitetura, modelo de dados e contratos.
+
+## Requisitos
+
+- Node.js 20 ou superior
+- pnpm
+- Docker Desktop (PostgreSQL e Redis locais)
+
+## Desenvolvimento local
+
+```powershell
+pnpm install
+Copy-Item .env.example .env
+Copy-Item .env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+docker compose up -d
+pnpm --filter @zapflow/shared build
+pnpm --filter @zapflow/api exec prisma generate
+pnpm --filter @zapflow/api exec prisma db push
 ```
 
-## Pré-requisitos
+Inicie a API e o painel em terminais separados:
 
-- Node.js 20+ (LTS)
-- `pnpm`
-- Docker Desktop (para PostgreSQL e Redis locais)
+```powershell
+pnpm --filter @zapflow/api dev
+pnpm --filter @zapflow/web dev
+```
 
-## Como rodar localmente
+- Painel: http://localhost:3001
+- API: http://localhost:3000
 
-1. Instale as dependências:
-   ```powershell
-   pnpm install
-   ```
-2. Copie o arquivo de exemplo de ambiente e ajuste suas variáveis locais:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-3. Suba PostgreSQL e Redis:
-   ```powershell
-   docker compose up -d
-   ```
-4. Compile o pacote compartilhado e gere o Prisma Client:
-   ```powershell
-   pnpm --filter @zapflow/shared build
-   pnpm --filter @zapflow/api exec prisma generate
-   pnpm --filter @zapflow/api exec prisma db push
-   ```
-5. Inicie a API e o Web em terminais separados:
-   ```powershell
-   pnpm --filter @zapflow/api dev
-   pnpm --filter @zapflow/web dev
-   ```
+## Configuração
 
-- Web local: `http://localhost:3001`
-- API local: `http://localhost:3000`
+O arquivo `.env.example` lista as variáveis usadas localmente. Em produção:
 
-## Lint, build e testes
+- Defina `JWT_SECRET` e `ENCRYPTION_KEY` como valores aleatórios distintos, com pelo menos 32 caracteres.
+- Configure `API_SERVER_URL` no ambiente do painel (Vercel) e `API_PUBLIC_URL` na API.
+- Para webhooks do WhatsApp, configure `META_WEBHOOK_VERIFY_TOKEN` e `META_APP_SECRET`.
+- Para webhooks transacionais do Brevo, configure `EMAIL_WEBHOOK_TOKEN` e o mesmo token como Bearer na configuração do webhook.
+
+Nunca publique valores reais dessas variáveis. A API rejeita webhooks sem autenticação; eventos do Brevo só alteram consentimento quando incluem os metadados de tenant e contato emitidos pelo ZapFlow.
+
+## Verificações
 
 ```powershell
 pnpm --filter @zapflow/shared build
@@ -66,11 +63,10 @@ pnpm --filter @zapflow/api build
 pnpm --filter @zapflow/web build
 ```
 
-## Sugestão para o GitHub
+## Escopo atual
 
-- **Descrição:** `SaaS de campanhas de WhatsApp e e-mail para pequenos negócios brasileiros.`
-- **Tópicos:** `whatsapp`, `email-marketing`, `nextjs`, `nestjs`, `prisma`, `bullmq`, `saas`, `pequenos-negocios`
+O projeto está em validação. Antes de usar com clientes, valide as integrações oficiais, os fluxos de consentimento e descadastro, a retenção dos dados e os documentos legais com as informações reais da operação.
 
 ## Licença
 
-Software proprietário. Veja [LICENSE](./LICENSE).
+Consulte [LICENSE](./LICENSE).

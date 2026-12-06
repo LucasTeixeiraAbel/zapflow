@@ -389,7 +389,7 @@ export class WhatsappService {
     if (!appSecret) {
       // Em desenvolvimento sem META_APP_SECRET definido, não bloqueia testes locais, mas registra alerta
       this.logger.warn('META_APP_SECRET não configurado: assinatura de webhook não validada.');
-      return true;
+      return false;
     }
 
     if (!rawBody || !signatureHeader || !signatureHeader.startsWith('sha256=')) {

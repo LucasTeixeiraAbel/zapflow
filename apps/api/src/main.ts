@@ -3,6 +3,20 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  if (process.env.NODE_ENV === 'production') {
+    const jwtSecret = process.env.JWT_SECRET;
+    const encryptionKey = process.env.ENCRYPTION_KEY;
+    if (!jwtSecret || jwtSecret.length < 32) {
+      throw new Error('Configure JWT_SECRET com pelo menos 32 caracteres em produção.');
+    }
+    if (!encryptionKey || encryptionKey.length < 32) {
+      throw new Error('Configure ENCRYPTION_KEY com pelo menos 32 caracteres em produção.');
+    }
+    if (jwtSecret === encryptionKey) {
+      throw new Error('JWT_SECRET e ENCRYPTION_KEY devem ser diferentes.');
+    }
+  }
+
   const app = await NestFactory.create(AppModule, {
     rawBody: true, // Necessário para validar assinatura X-Hub-Signature-256 dos webhooks da Meta
   });

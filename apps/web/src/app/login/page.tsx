@@ -68,14 +68,14 @@ function LoginContent() {
           name,
           companyName,
         });
-        login(res.data.token, res.data.user, res.data.tenant);
+        login(res.data.user, res.data.tenant);
         router.push('/dashboard');
       } else {
         const res = await api.post('/auth/login', {
           email,
           password,
         });
-        login(res.data.token, res.data.user, res.data.tenant);
+        login(res.data.user, res.data.tenant);
         router.push('/dashboard');
       }
     } catch (err: any) {
@@ -98,7 +98,7 @@ function LoginContent() {
           email: demoEmail,
           password: demoPassword,
         });
-        login(res.data.token, res.data.user, res.data.tenant);
+        login(res.data.user, res.data.tenant);
         router.push('/dashboard');
       } catch {
         const res = await api.post('/auth/register', {
@@ -107,7 +107,7 @@ function LoginContent() {
           name: 'Conta Demonstração',
           companyName: 'Negócio Demonstração',
         });
-        login(res.data.token, res.data.user, res.data.tenant);
+        login(res.data.user, res.data.tenant);
         router.push('/dashboard');
       }
     } catch (err: any) {

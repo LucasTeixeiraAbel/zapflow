@@ -7,7 +7,7 @@ import { SendMessageJobData } from './campaigns.processor';
 export interface CreateCampaignDto {
   name: string;
   templateName?: string;
-  channel?: 'WHATSAPP' | 'EMAIL';
+  channel?: 'WHATSAPP' | 'WHATSAPP_ASSISTED' | 'EMAIL';
   emailSubject?: string;
   messageBody?: string;
   scheduledAt?: string;
@@ -125,9 +125,16 @@ export class CampaignsService {
         phone: c.phone,
         email: c.email || null,
         contactName: c.name,
-        status: 'QUEUED',
+        status: channel === 'WHATSAPP_ASSISTED' ? 'PENDING' : 'QUEUED',
       })),
     });
+
+    if (channel === 'WHATSAPP_ASSISTED') {
+      return {
+        ...campaign,
+        recipientsQueued: eligibleContacts.length,
+      };
+    }
 
     const recipients = await this.prisma.campaignRecipient.findMany({
       where: { campaignId: campaign.id },
@@ -165,6 +172,61 @@ export class CampaignsService {
       ...campaign,
       recipientsQueued: jobs.length,
     };
+  }
+
+  async markRecipientSent(tenantId: string, campaignId: string, recipientId: string) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id: campaignId, tenantId },
+    });
+    if (!campaign) {
+      throw new NotFoundException('Campanha não encontrada');
+    }
+
+    const recipient = await this.prisma.campaignRecipient.findFirst({
+      where: { id: recipientId, campaignId },
+      include: { contact: true },
+    });
+    if (!recipient) {
+      throw new NotFoundException('Destinatário não encontrado');
+    }
+
+    if (!recipient.contact || recipient.contact.consentStatus !== 'OPT_IN') {
+      await this.prisma.campaignRecipient.update({
+        where: { id: recipient.id },
+        data: { status: 'FAILED', errorReason: 'Contato não possui opt-in ativo' },
+      });
+      throw new BadRequestException('Contato revogou o consentimento (Opt-Out).');
+    }
+
+    if (['SENT', 'DELIVERED', 'READ'].includes(recipient.status)) {
+      return { recipient, alreadySent: true };
+    }
+
+    const updatedRecipient = await this.prisma.campaignRecipient.update({
+      where: { id: recipient.id },
+      data: {
+        status: 'SENT',
+        sentAt: new Date(),
+        externalMessageId: `assisted_${Date.now()}`,
+      },
+    });
+
+    await this.prisma.campaign.update({
+      where: { id: campaignId },
+      data: { sentCount: { increment: 1 } },
+    });
+
+    const pendingCount = await this.prisma.campaignRecipient.count({
+      where: { campaignId, status: { in: ['PENDING', 'QUEUED'] } },
+    });
+    if (pendingCount === 0) {
+      await this.prisma.campaign.update({
+        where: { id: campaignId },
+        data: { status: 'COMPLETED', completedAt: new Date() },
+      });
+    }
+
+    return { recipient: updatedRecipient, completed: pendingCount === 0 };
   }
 
   async pause(tenantId: string, id: string) {

@@ -28,8 +28,8 @@ export class WebhooksController {
     @Query('hub.verify_token') token: string,
     @Query('hub.challenge') challenge: string,
   ) {
-    const expectedToken = process.env.META_WEBHOOK_VERIFY_TOKEN || 'zapflow_verify_token_2026';
-    if (mode === 'subscribe' && token === expectedToken) {
+    const expectedToken = process.env.META_WEBHOOK_VERIFY_TOKEN;
+    if (expectedToken && mode === 'subscribe' && token === expectedToken) {
       return challenge;
     }
     throw new ForbiddenException('Token de verificação inválido');
@@ -50,45 +50,70 @@ export class WebhooksController {
 
   @Post('email')
   @HttpCode(HttpStatus.OK)
-  async handleEmailWebhook(@Body() body: any) {
+  async handleEmailWebhook(
+    @Headers('authorization') authorizationHeader: string,
+    @Body() body: any,
+  ) {
+    const token = process.env.EMAIL_WEBHOOK_TOKEN;
+    const authorization = String(authorizationHeader || '');
+    if (!token || !authorization.startsWith('Bearer ')) {
+      throw new UnauthorizedException('Autenticação do webhook de e-mail inválida');
+    }
+    const provided = Buffer.from(authorization.slice(7));
+    const expected = Buffer.from(token);
+    if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
+      throw new UnauthorizedException('Autenticação do webhook de e-mail inválida');
+    }
+
     const event = String(body?.event || '').toLowerCase();
-    const email = String(body?.email || '').trim().toLowerCase();
+    const metadata = String(body?.['X-Mailin-custom'] || '');
+    const tenantId = metadata.match(/(?:^|\|)zapflowTenantId=([^|]+)/)?.[1];
+    const contactId = metadata.match(/(?:^|\|)zapflowContactId=([^|]+)/)?.[1];
+    const isSuppression = ['hardbounce', 'invalid', 'spam', 'unsubscribed', 'blocked'].includes(event);
+
+    let processed = false;
+    if (isSuppression && tenantId && contactId) {
+      const contact = await this.prisma.contact.findFirst({
+        where: {
+          id: contactId,
+          tenantId,
+          email: String(body?.email || '').trim().toLowerCase(),
+        },
+        select: { id: true, tenantId: true },
+      });
+
+      if (contact) {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.contact.update({
+            where: { id: contact.id },
+            data: {
+              consentStatus: 'OPT_OUT',
+              suppressionReason: `E-mail suprimido por evento "${event}"`,
+            },
+          });
+          await tx.consentLog.create({
+            data: {
+              tenantId: contact.tenantId,
+              contactId: contact.id,
+              status: 'OPT_OUT',
+              source: 'EMAIL_WEBHOOK',
+              consentText: event,
+            },
+          });
+        });
+        processed = true;
+      }
+    }
 
     await this.prisma.webhookLog.create({
       data: {
         eventType: `email_${event || 'unknown'}`,
-        payload: JSON.stringify(body),
-        processed: true,
+        payload: JSON.stringify({ event, tenantId: tenantId || null, contactId: contactId || null }),
+        processed,
       },
     });
 
-    if (email && ['hard_bounce', 'spam', 'unsubscribed', 'blocked'].includes(event)) {
-      const contacts = await this.prisma.contact.findMany({
-        where: { email },
-      });
-
-      for (const contact of contacts) {
-        await this.prisma.contact.update({
-          where: { id: contact.id },
-          data: {
-            consentStatus: 'OPT_OUT',
-            suppressionReason: `E-mail suprimido por evento "${event}"`,
-          },
-        });
-
-        await this.prisma.consentLog.create({
-          data: {
-            tenantId: contact.tenantId,
-            contactId: contact.id,
-            status: 'OPT_OUT',
-            source: 'EMAIL_WEBHOOK',
-            consentText: event,
-          },
-        });
-      }
-    }
-
-    return { received: true };
+    return { received: true, processed };
   }
 
   @Get('unsubscribe')
@@ -100,7 +125,10 @@ export class WebhooksController {
       throw new ForbiddenException('Link de descadastro inválido');
     }
 
-    const secret = process.env.JWT_SECRET || 'zapflow-dev-fallback-key-change-in-prod';
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      throw new ForbiddenException('Descadastro temporariamente indisponível');
+    }
     const expectedSig = createHmac('sha256', secret).update(contactId).digest('hex');
 
     const a = Buffer.from(sig, 'hex');
